@@ -32,5 +32,6 @@ router.post(
 
 router.get("/:id/submissions", requireRole("teacher", "admin"), assignments.listAssignmentSubmissions);
 router.get("/:id/similarity", requireRole("teacher", "admin"), assignments.checkSimilarity);
+router.get("/:id/grades.csv", requireRole("teacher", "admin"), assignments.exportGradesCsv);
 
 export default router;

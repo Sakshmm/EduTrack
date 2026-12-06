@@ -1,4 +1,6 @@
 import path from "node:path";
+import { Readable } from "node:stream";
+import { pipeline } from "node:stream/promises";
 import { Assignment } from "../../models/Assignment.js";
 import { Course } from "../../models/Course.js";
 import { Submission } from "../../models/Submission.js";
@@ -223,6 +225,45 @@ export async function listAssignmentSubmissions(req, res) {
             studentEmail: item.studentId?.email || ""
         }))
     });
+}
+
+/** Quote a value for CSV (RFC 4180) and neutralise spreadsheet formulas. */
+function csvField(value) {
+    let text = value == null ? "" : String(value);
+    if (/^[=+\-@]/.test(text)) text = `'${text}`;
+    return /[",\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+}
+
+/**
+ * GET /api/assignments/:id/grades.csv: streamed grade export.
+ * A MongoDB cursor feeds an async generator, Readable.from turns it into a
+ * stream, and stream.pipeline writes it to the response with backpressure,
+ * so memory stays flat however many submissions there are.
+ */
+export async function exportGradesCsv(req, res) {
+    const assignment = await findManageableAssignment(req.params.id, req.user);
+    const cursor = Submission.find({ assignmentId: assignment._id })
+        .select("studentId status submittedAt attempt grade feedback")
+        .populate("studentId", "name email")
+        .sort({ submittedAt: 1 })
+        .cursor();
+
+    async function* rows() {
+        yield ["Student", "Email", "Status", "Submitted at", "Attempt", "Score", "Max score", "Percentage", "Feedback"].join(",") + "\n";
+        for await (const item of cursor) {
+            const grade = item.grade;
+            yield [
+                item.studentId?.name, item.studentId?.email, item.status, item.submittedAt?.toISOString(), item.attempt ?? 1,
+                grade?.score ?? "", grade?.maxScore ?? assignment.maxMarks, grade ? Math.round((grade.score / grade.maxScore) * 1000) / 10 : "",
+                item.feedback
+            ].map(csvField).join(",") + "\n";
+        }
+    }
+
+    const safeName = assignment.title.replace(/[^\w-]+/g, "_").slice(0, 60) || "assignment";
+    res.setHeader("Content-Type", "text/csv; charset=utf-8");
+    res.setHeader("Content-Disposition", `attachment; filename="${safeName}-grades.csv"`);
+    await pipeline(Readable.from(rows()), res);
 }
 
 export async function checkSimilarity(req, res) {

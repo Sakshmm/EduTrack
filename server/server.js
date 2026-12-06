@@ -10,12 +10,14 @@ import { connectDB, disconnectDB } from "./src/config/db.js";
 import { createApp } from "./src/app.js";
 import { logger } from "./src/utils/logger.js";
 import { startDeadlineReminderJob } from "./src/jobs/deadlineReminders.js";
+import { initCache, closeCache } from "./src/services/cache.service.js";
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
 async function start() {
     try {
         await connectDB();
+        await initCache();
     } catch (error) {
         logger.error(`Server startup failed: ${error.message}`);
         process.exit(1);
@@ -41,6 +43,7 @@ async function start() {
 
         server.close(async () => {
             await disconnectDB();
+            await closeCache();
             logger.info("Shutdown complete.");
             process.exit(0);
         });

@@ -9,6 +9,7 @@ import { badRequest, conflict, notFound } from "../../utils/AppError.js";
 import { compact } from "../../utils/object.js";
 import { escapeRegex, pageMeta, toSkipLimit } from "../../utils/pagination.js";
 import { recordAudit } from "../../services/audit.service.js";
+import { remember } from "../../services/cache.service.js";
 
 async function assertDepartment(departmentId) {
     if (departmentId && !(await Department.exists({ _id: departmentId }))) throw badRequest("Department not found.");
@@ -79,8 +80,16 @@ export async function updateUser(req, res) {
     res.json({ success: true, message: "Account updated.", user });
 }
 
-/** Institution-wide numbers for the admin dashboard. */
+/**
+ * Institution-wide numbers for the admin dashboard. Cached briefly
+ * (services/cache.service.js): eight counts per page view is the most
+ * expensive read in the app, and a few seconds of staleness is fine here.
+ */
 export async function overview(req, res) {
+    res.json(await remember("admin:overview", computeOverview));
+}
+
+async function computeOverview() {
     const weekAgo = new Date(Date.now() - 7 * 24 * 3600 * 1000);
 
     const [roleCounts, departments, courses, activeEnrollments, assignments, submissions, submissionsThisWeek, recent] =
@@ -99,7 +108,7 @@ export async function overview(req, res) {
 
     const users = Object.fromEntries(roleCounts.map(row => [row._id, { total: row.total, inactive: row.inactive }]));
 
-    res.json({
+    return {
         success: true,
         overview: {
             users: {
@@ -115,7 +124,7 @@ export async function overview(req, res) {
             submissionsThisWeek
         },
         recentActivity: recent.map(entry => ({ ...entry, id: entry._id, actorName: entry.actorId?.name || "Deleted user" }))
-    });
+    };
 }
 
 export async function auditLogs(req, res) {

@@ -21,7 +21,11 @@ export async function login(req, res) {
         throw new AppError(401, "Invalid email or password.");
     }
 
-    // Only reached with correct credentials, so this reveals nothing new.
+    // Only reached with correct credentials, so these reveal nothing new.
+    if (user.isActive === false) {
+        throw new AppError(403, "This account has been disabled. Contact your administrator.");
+    }
+
     if (user.role !== role) {
         throw new AppError(403, "Please select the correct role.");
     }

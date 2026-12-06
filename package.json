@@ -11,6 +11,7 @@
     "build:client": "npm run build --prefix client",
     "smoke": "npm run smoke --prefix server",
     "test:client": "npm test --prefix client",
-    "test": "npm test --prefix client && npm run smoke --prefix server"
+    "test": "npm test --prefix client && npm test --prefix server && npm run smoke --prefix server",
+    "test:server": "npm test --prefix server"
   }
 }

@@ -8,6 +8,7 @@
 import jwt from "jsonwebtoken";
 import { env } from "../config/env.js";
 import { unauthorized, forbidden } from "../utils/AppError.js";
+import { User } from "../models/User.js";
 
 export const AUTH_COOKIE = "token";
 
@@ -43,14 +44,32 @@ export function verifyRequest(req) {
     }
 }
 
-export function requireAuth(req, res, next) {
+/**
+ * Resolve the signed-in user from the database, not just the token.
+ * The token proves identity; the CURRENT role and active flag come from
+ * the database, so deactivating an account or changing a role takes effect
+ * on the very next request instead of when the token expires.
+ */
+async function loadSessionUser(payload) {
+    if (!payload) return null;
+    const user = await User.findById(payload.id).select("role isActive").lean();
+    // `=== false`: accounts created before the isActive field existed have
+    // no value stored and must count as active (.lean() skips defaults).
+    if (!user || user.isActive === false) return null;
+    return { id: String(user._id), role: user.role };
+}
+
+export async function requireAuth(req, res, next) {
     const token = readToken(req);
     if (!token) return next(unauthorized("Please login first."));
 
     const payload = verifyRequest(req);
     if (!payload) return next(unauthorized("Invalid or expired session."));
 
-    req.user = { id: payload.id, role: payload.role };
+    const user = await loadSessionUser(payload);
+    if (!user) return next(unauthorized("This account is disabled or no longer exists."));
+
+    req.user = user;
     next();
 }
 
@@ -69,10 +88,10 @@ export function requireRole(...roles) {
  * returning a JSON error.
  */
 export function requirePageRole(...roles) {
-    return (req, res, next) => {
-        const payload = verifyRequest(req);
-        if (!payload || !roles.includes(payload.role)) return res.redirect("/");
-        req.user = { id: payload.id, role: payload.role };
+    return async (req, res, next) => {
+        const user = await loadSessionUser(verifyRequest(req));
+        if (!user || !roles.includes(user.role)) return res.redirect("/");
+        req.user = user;
         next();
     };
 }

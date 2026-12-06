@@ -19,6 +19,7 @@ erDiagram
     USER ||--o{ NOTIFICATION : "receives"
     USER ||--o{ AUDIT_LOG : "actor"
     USER ||--o{ FOCUS_SESSION : "records"
+    USER ||--o| PLACEMENT_PROFILE : "owns"
 
     USER {
         ObjectId _id
@@ -94,6 +95,13 @@ erDiagram
         ObjectId targetId
         object details
     }
+    PLACEMENT_PROFILE {
+        ObjectId studentId FK "unique"
+        string targetRole
+        object weeklyGoal
+        object[] skills "embedded"
+        object[] practice "embedded, capped 500"
+    }
     FOCUS_SESSION {
         ObjectId studentId FK
         number duration "minutes"
@@ -115,6 +123,7 @@ erDiagram
 | `notifications` | In-app inbox. | `{userId, readAt, createdAt}` · `dedupeKey` unique (partial) · TTL 90 days |
 | `auditlogs` | Administrative changes. | `createdAt` · `{targetType, targetId, createdAt}` · TTL 365 days |
 | `focussessions` | Completed focus-timer sessions. | `{studentId, completedAt}` |
+| `placementprofiles` | One per student: embedded self-assessed skills and a practice log capped at 500 entries (`$push` + `$slice`), target role, weekly goal. | `studentId` unique |
 
 ## Referencing versus embedding
 

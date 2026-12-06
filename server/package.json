@@ -10,7 +10,8 @@
     "dev:memory": "node scripts/dev-memory.mjs",
     "smoke": "node scripts/smoke-test.mjs",
     "create-user": "node create-user.js",
-    "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\""
+    "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\"",
+    "seed": "node scripts/seed.mjs"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

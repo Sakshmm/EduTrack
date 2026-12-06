@@ -1,8 +1,9 @@
 /**
  * Local development without Atlas or Docker.
  *
- * Starts a throwaway in-memory MongoDB, seeds DEMO accounts, and runs
- * server.js against it with file watching. All data is lost on exit.
+ * Starts a throwaway in-memory MongoDB, adds the DEMO dataset
+ * (scripts/seed-data.mjs), and runs server.js against it with file
+ * watching. All data is lost on exit.
  *
  * Usage:  npm run dev:memory
  */
@@ -11,34 +12,26 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";
-import bcrypt from "bcrypt";
+import { DEMO_PASSWORD, seedDemoData } from "./seed-data.mjs";
 
 const serverDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
-const DEMO_PASSWORD = "Demo@12345";
-const DEMO_USERS = [
-    { name: "Demo Teacher", email: "teacher@demo.edutrack", role: "teacher" },
-    { name: "Demo Student", email: "student@demo.edutrack", role: "student" }
-];
 
 const mongo = await MongoMemoryServer.create();
 const uri = mongo.getUri("edutrack_dev");
 
 await mongoose.connect(uri);
-const password = await bcrypt.hash(DEMO_PASSWORD, 12);
-await mongoose.connection.collection("users").insertMany(
-    DEMO_USERS.map(user => ({ ...user, password, createdAt: new Date(), updatedAt: new Date() }))
-);
+const { accounts } = await seedDemoData();
 await mongoose.disconnect();
 
-console.log("\n[dev:memory] In-memory MongoDB ready (data is discarded on exit).");
-console.log("[dev:memory] DEMO accounts (password: " + DEMO_PASSWORD + "):");
-for (const user of DEMO_USERS) console.log(`  - ${user.role.padEnd(7)} ${user.email}`);
+console.log("\n[dev:memory] In-memory MongoDB ready with DEMO data (discarded on exit).");
+console.log(`[dev:memory] DEMO accounts (password: ${DEMO_PASSWORD}):`);
+for (const email of accounts) console.log(`  - ${email}`);
 console.log("");
 
 const child = spawn(process.execPath, ["--watch", "server.js"], {
     cwd: serverDir,
     // Explicit env vars take precedence over server/.env.
-    env: { ...process.env, MONGODB_URI: uri, JWT_SECRET: process.env.JWT_SECRET || "dev-memory-secret" },
+    env: { ...process.env, MONGODB_URI: uri, JWT_SECRET: process.env.JWT_SECRET || "dev-memory-secret-dev-memory-secret" },
     stdio: "inherit"
 });
 

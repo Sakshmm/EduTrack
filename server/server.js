@@ -1,3 +1,6 @@
+import User from "./models/User.js";
+import Assignment from "./models/Assignment.js";
+import assignmentRoutes from "./routes/assignmentRoutes.js";
 import { createRequire } from "node:module";
 import express from "express";
 import path from "path";
@@ -11,8 +14,17 @@ import multer from "multer";
 import mammoth from "mammoth";
 import "dotenv/config";
 
+import {
+    requireAuth,
+    requireRole
+} from "./middleware/authMiddleware.js";
+
 const require = createRequire(import.meta.url);
 const pdfParse = require("pdf-parse");
+
+// Serialize documents with an `id` field (in addition to `_id`) everywhere.
+// The legacy dashboards read `item.id`, which raw Mongoose JSON omits.
+mongoose.set("toJSON", { virtuals: true });
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -20,6 +32,8 @@ const JWT_SECRET = process.env.JWT_SECRET;
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const uploadDir = path.join(__dirname, "uploads");
+// Legacy vanilla-JS pages live outside the server package after the restructure.
+const legacyDir = path.join(__dirname, "..", "legacy");
 
 if (!fs.existsSync(uploadDir)) {
     fs.mkdirSync(uploadDir, { recursive: true });
@@ -29,37 +43,23 @@ app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
+// Every `:id` route parameter must be a valid ObjectId; reject early with 400
+// instead of letting a CastError surface as a 500 inside the handler.
+app.param("id", (req, res, next, id) => {
+    if (!mongoose.isValidObjectId(id)) {
+        return res.status(400).json({ success: false, message: "Invalid id." });
+    }
+    next();
+});
+
+app.use("/api/assignments", assignmentRoutes);
+
 /* =========================
    DATABASE MODELS
 ========================= */
 
-const userSchema = new mongoose.Schema({
-    name: { type: String, required: true },
-    email: {
-        type: String,
-        required: true,
-        unique: true,
-        lowercase: true,
-        trim: true
-    },
-    password: { type: String, required: true },
-    role: {
-        type: String,
-        enum: ["student", "teacher"],
-        required: true
-    }
-}, { timestamps: true });
-
-const assignmentSchema = new mongoose.Schema({
-    title: { type: String, required: true },
-    description: { type: String, default: "" },
-    dueDate: { type: Date, required: true },
-    teacherId: {
-        type: mongoose.Schema.Types.ObjectId,
-        ref: "User",
-        required: true
-    }
-}, { timestamps: true });
+// User and Assignment are imported from ./models. (They were previously
+// redeclared here as well, which made the module fail to load.)
 
 const submissionSchema = new mongoose.Schema({
     assignmentId: {
@@ -99,13 +99,13 @@ const focusSessionSchema = new mongoose.Schema({
     completedAt: { type: Date, default: Date.now }
 }, { timestamps: true });
 
-const User = mongoose.model("User", userSchema);
-const Assignment = mongoose.model("Assignment", assignmentSchema);
 const Submission = mongoose.model("Submission", submissionSchema);
 const FocusSession = mongoose.model("FocusSession", focusSessionSchema);
 
 /* =========================
-   AUTHENTICATION
+   AUTHENTICATION (TOKEN ONLY)
+   NOTE: requireAuth & requireRole are imported
+   from ./middleware/authMiddleware.js
 ========================= */
 
 function createToken(user) {
@@ -114,39 +114,6 @@ function createToken(user) {
         JWT_SECRET,
         { expiresIn: "7d" }
     );
-}
-
-function requireAuth(req, res, next) {
-    try {
-        const token = req.cookies.token;
-
-        if (!token) {
-            return res.status(401).json({
-                success: false,
-                message: "Please login first."
-            });
-        }
-
-        req.user = jwt.verify(token, JWT_SECRET);
-        next();
-    } catch (error) {
-        return res.status(401).json({
-            success: false,
-            message: "Invalid or expired session."
-        });
-    }
-}
-
-function requireRole(role) {
-    return (req, res, next) => {
-        if (!req.user || req.user.role !== role) {
-            return res.status(403).json({
-                success: false,
-                message: "Access denied."
-            });
-        }
-        next();
-    };
 }
 
 /* =========================
@@ -170,9 +137,11 @@ const upload = multer({
         const extension = path.extname(file.originalname).toLowerCase();
 
         if (!allowed.includes(extension)) {
-            return cb(new Error(
+            const error = new Error(
                 "Only PDF, DOCX and TXT files are allowed."
-            ));
+            );
+            error.status = 400;
+            return cb(error);
         }
 
         cb(null, true);
@@ -288,11 +257,16 @@ function calculateRisk(assignment, submitted) {
 ========================= */
 
 app.get("/", (req, res) => {
-    res.sendFile(path.join(__dirname, "login.html"));
+    res.sendFile(path.join(legacyDir, "login.html"));
 });
 
 app.get("/login.html", (req, res) => {
-    res.sendFile(path.join(__dirname, "login.html"));
+    res.sendFile(path.join(legacyDir, "login.html"));
+});
+
+// Unit 1 DOM / Promises demo (localStorage task list + quote API).
+app.get("/demo", (req, res) => {
+    res.sendFile(path.join(legacyDir, "index.html"));
 });
 
 /* =========================
@@ -314,7 +288,13 @@ app.post("/api/login", async (req, res) => {
             email: email.toLowerCase().trim()
         });
 
-        if (!user) {
+        // Verify the password BEFORE revealing anything about the account
+        // (checking role first leaked whether an email exists and its role).
+        const passwordMatch = user
+            ? await bcrypt.compare(String(password), user.password)
+            : false;
+
+        if (!user || !passwordMatch) {
             return res.status(401).json({
                 success: false,
                 message: "Invalid email or password."
@@ -322,21 +302,9 @@ app.post("/api/login", async (req, res) => {
         }
 
         if (user.role !== role) {
-            return res.status(401).json({
+            return res.status(403).json({
                 success: false,
                 message: "Please select the correct role."
-            });
-        }
-
-        const passwordMatch = await bcrypt.compare(
-            password,
-            user.password
-        );
-
-        if (!passwordMatch) {
-            return res.status(401).json({
-                success: false,
-                message: "Invalid email or password."
             });
         }
 
@@ -411,80 +379,6 @@ app.post("/api/logout", (req, res) => {
         message: "Logged out successfully."
     });
 });
-
-/* =========================
-   CREATE ASSIGNMENT
-========================= */
-
-app.post(
-    "/api/assignments",
-    requireAuth,
-    requireRole("teacher"),
-    async (req, res) => {
-        try {
-            const { title, description, dueDate } = req.body;
-
-            if (!title || !dueDate) {
-                return res.status(400).json({
-                    success: false,
-                    message: "Title and due date are required."
-                });
-            }
-
-            const assignment = await Assignment.create({
-                title,
-                description,
-                dueDate,
-                teacherId: req.user.id
-            });
-
-            res.status(201).json({
-                success: true,
-                message: "Assignment created successfully.",
-                assignment
-            });
-        } catch (error) {
-            console.error("Create assignment error:", error);
-            res.status(500).json({
-                success: false,
-                message: "Unable to create assignment."
-            });
-        }
-    }
-);
-
-/* =========================
-   GET ASSIGNMENTS
-========================= */
-
-app.get("/api/assignments", requireAuth, async (req, res) => {
-    try {
-        const filter = req.user.role === "teacher"
-            ? { teacherId: req.user.id }
-            : {};
-
-        const assignments = await Assignment.find(filter)
-            .sort({ dueDate: 1 });
-
-        res.json({
-            success: true,
-            assignments: assignments.map(item => ({
-                id: item._id,
-                _id: item._id,
-                title: item.title,
-                description: item.description,
-                dueDate: item.dueDate,
-                teacherId: item.teacherId
-            }))
-        });
-    } catch (error) {
-        res.status(500).json({
-            success: false,
-            message: "Unable to fetch assignments."
-        });
-    }
-});
-
 /* =========================
    STUDENT SUBMIT ASSIGNMENT
 ========================= */
@@ -677,9 +571,22 @@ app.get(
                 assignmentId: assignment._id
             }).populate("studentId", "name email");
 
+            // Flatten into the shape the teacher dashboard reads, and keep
+            // server-internal fields (filePath, extractedText) out of the response.
             res.json({
                 success: true,
-                submissions
+                submissions: submissions.map(item => ({
+                    id: item._id,
+                    _id: item._id,
+                    assignmentId: item.assignmentId,
+                    studentId: item.studentId?._id,
+                    studentName: item.studentId?.name || "Student",
+                    studentEmail: item.studentId?.email || "",
+                    submittedAt: item.submittedAt,
+                    status: item.status,
+                    feedback: item.feedback,
+                    fileName: item.fileName
+                }))
             });
         } catch (error) {
             res.status(500).json({
@@ -694,8 +601,9 @@ app.get(
    TEACHER FEEDBACK
 ========================= */
 
-app.put(
-    "/api/submissions/:id/feedback",
+// Feedback is a partial update, so PATCH is the correct verb (the teacher
+// dashboard uses it). PUT stays registered for backward compatibility.
+const saveFeedback = [
     requireAuth,
     requireRole("teacher"),
     async (req, res) => {
@@ -721,14 +629,18 @@ app.put(
                 });
             }
 
-            submission.feedback = req.body.feedback || "";
+            submission.feedback = String(req.body.feedback ?? "").slice(0, 2000);
             submission.status = "Reviewed";
             await submission.save();
 
             res.json({
                 success: true,
                 message: "Feedback saved successfully.",
-                submission
+                submission: {
+                    id: submission._id,
+                    status: submission.status,
+                    feedback: submission.feedback
+                }
             });
         } catch (error) {
             res.status(500).json({
@@ -737,7 +649,10 @@ app.put(
             });
         }
     }
-);
+];
+
+app.patch("/api/submissions/:id/feedback", ...saveFeedback);
+app.put("/api/submissions/:id/feedback", ...saveFeedback);
 
 /* =========================
    DOWNLOAD SUBMISSION FILE
@@ -934,7 +849,6 @@ app.post(
    FEATURE 3: TEACHER ANALYTICS
 ========================= */
 
-
 app.get(
     "/api/teacher/analytics",
     requireAuth,
@@ -1016,7 +930,6 @@ app.get(
         }
     }
 );
-
 
 /* =========================
    FEATURE 4: FOCUS SESSIONS
@@ -1229,77 +1142,85 @@ app.get(
 
 /* =========================
    PROTECTED DASHBOARD PAGES
+   Browsers get redirected to the login page instead of a JSON 401.
 ========================= */
 
-app.get(
-    "/student.html",
-    requireAuth,
-    requireRole("student"),
-    (req, res) => {
-        res.sendFile(path.join(__dirname, "student.html"));
-    }
-);
+function requirePageRole(role) {
+    return (req, res, next) => {
+        try {
+            const user = jwt.verify(req.cookies.token ?? "", JWT_SECRET);
+            if (user.role !== role) return res.redirect("/");
+            req.user = user;
+            next();
+        } catch {
+            res.redirect("/");
+        }
+    };
+}
 
-app.get(
-    "/teacher.html",
-    requireAuth,
-    requireRole("teacher"),
-    (req, res) => {
-        res.sendFile(path.join(__dirname, "teacher.html"));
-    }
-);
+app.get("/student.html", requirePageRole("student"), (req, res) => {
+    res.sendFile(path.join(legacyDir, "student.html"));
+});
+
+app.get("/teacher.html", requirePageRole("teacher"), (req, res) => {
+    res.sendFile(path.join(legacyDir, "teacher.html"));
+});
 
 /* =========================
    STATIC FILES
-   Keep private HTML files protected.
+   Only the legacy/ folder is public. (Previously the whole server
+   directory was served, exposing source code and node_modules.)
+   The dashboard pages above are handled before this middleware.
 ========================= */
 
-app.use(express.static(__dirname, {
+app.use(express.static(legacyDir, {
     index: false,
-    dotfiles: "deny",
-    setHeaders: (res, filePath) => {
-        const name = path.basename(filePath).toLowerCase();
-
-        if ([
-            "student.html",
-            "teacher.html",
-            "login.html",
-            "server.js",
-            "package.json",
-            ".env"
-        ].includes(name)) {
-            res.status(403);
-        }
-    }
+    dotfiles: "deny"
 }));
 
 /* =========================
    ERROR HANDLER
 ========================= */
 
+app.use("/api", (req, res) => {
+    res.status(404).json({
+        success: false,
+        message: `Route not found: ${req.method} ${req.originalUrl}`
+    });
+});
+
 app.use((error, req, res, next) => {
     if (error instanceof multer.MulterError) {
-        if (error.code === "LIMIT_FILE_SIZE") {
-            return res.status(400).json({
-                success: false,
-                message: "File size cannot exceed 10 MB."
-            });
-        }
-
         return res.status(400).json({
+            success: false,
+            message: error.code === "LIMIT_FILE_SIZE"
+                ? "File size cannot exceed 10 MB."
+                : error.message
+        });
+    }
+
+    // Malformed ObjectId in a route parameter, e.g. /api/submissions/abc
+    if (error instanceof mongoose.Error.CastError) {
+        return res.status(400).json({
+            success: false,
+            message: `Invalid ${error.path}.`
+        });
+    }
+
+    // Errors we raised deliberately carry a status code and a safe message.
+    if (error.status && error.status < 500) {
+        return res.status(error.status).json({
             success: false,
             message: error.message
         });
     }
 
-    if (error) {
-        return res.status(400).json({
-            success: false,
-            message: error.message || "Something went wrong."
-        });
-    }
-
-    next();
+    // Anything else is unexpected: log it, never leak internals to the client.
+    console.error("Unhandled error:", error);
+    res.status(500).json({
+        success: false,
+        message: "Something went wrong."
+    });
 });
 
 /* =========================

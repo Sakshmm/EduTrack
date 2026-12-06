@@ -1,22 +1,14 @@
 {
   "name": "edutrack",
   "version": "2.0.0",
-  "description": "Smart Student Productivity and Assignment Management System",
-  "main": "server.js",
-  "type": "module",
+  "private": true,
+  "description": "EduTrack – academic management and student productivity platform",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js"
-  },
-  "dependencies": {
-    "bcrypt": "^6.0.0",
-    "cookie-parser": "^1.4.7",
-    "dotenv": "^18.0.9",
-    "express": "^5.3.0",
-    "jsonwebtoken": "^9.0.3",
-    "mammoth": "^1.13.0",
-    "mongoose": "^9.11.4",
-    "multer": "^2.5.0",
-    "pdf-parse": "^1.1.1"
+    "install:all": "npm ci --prefix server && npm ci --prefix client",
+    "dev:server": "npm run dev --prefix server",
+    "dev:memory": "npm run dev:memory --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "build:client": "npm run build --prefix client",
+    "smoke": "npm run smoke --prefix server"
   }
 }

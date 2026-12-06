@@ -43,65 +43,58 @@ EduTrack is a web-based academic management system designed to help students and
 
 ```text
 StudyFlow/
-├── uploads/
-├── .env
-├── api.js
-├── app.js
-├── create-user.js
-├── index.html
-├── login.css
-├── login.html
-├── login.js
-├── package.json
-├── package-lock.json
-├── server.js
-├── student.html
-├── style.css
-├── teacher.html
-└── README.md
+├── server/                  Express API (Node.js, ES modules)
+│   ├── server.js            App entry point
+│   ├── models/              Mongoose models
+│   ├── routes/ controllers/ middleware/
+│   ├── scripts/
+│   │   ├── smoke-test.mjs   End-to-end test against an in-memory MongoDB
+│   │   └── dev-memory.mjs   Run locally without Atlas (demo accounts)
+│   ├── create-user.js       CLI to create accounts
+│   └── .env.example         Copy to server/.env
+├── client/                  React + Vite app (proxies /api to :3000)
+├── legacy/                  Original vanilla-JS pages, served by the server
+│   ├── login.html  student.html  teacher.html
+│   └── index.html + app.js + api.js   DOM / Promises demo  →  /demo
+└── package.json             Convenience scripts for both packages
 ```
 
 ## Installation and Setup
 
-### 1. Clone the Repository
+Requires Node.js 20 or newer.
 
 ```bash
 git clone YOUR_GITHUB_REPOSITORY_URL
-```
-
-### 2. Open the Project Folder
-
-```bash
 cd StudyFlow
+npm run install:all
 ```
 
-### 3. Install Dependencies
+### Configure environment variables
 
 ```bash
-npm install
+cp server/.env.example server/.env
 ```
 
-### 4. Configure Environment Variables
+Then set `MONGODB_URI`, `JWT_SECRET` and `PORT` (default `3000`) in `server/.env`.
+If you use MongoDB Atlas, add your current IP under **Atlas → Network Access**,
+otherwise the server will fail to connect.
 
-Create a `.env` file and add your configuration:
+### Run
 
-```env
-MONGO_URI=your_mongodb_connection_string
-JWT_SECRET=your_secret_key
-PORT=5000
-```
+| Command | What it does |
+|---|---|
+| `npm run dev:server` | API + legacy pages on http://localhost:3000 using `server/.env` |
+| `npm run dev:memory` | Same, but on a throwaway in-memory database with **demo accounts** (no Atlas needed) |
+| `npm run dev:client` | React app on http://localhost:5173 (run alongside the server) |
+| `npm run smoke` | End-to-end test of every API feature (in-memory database) |
 
-Use your actual MongoDB connection string and a secure JWT secret.
+Create real accounts with `npm run create-user --prefix server`.
 
-### 5. Start the Server
+### Pages
 
-```bash
-node server.js
-```
-
-### 6. Open the Application
-
-Open the local URL configured by your server in the browser.
+- `/` – login
+- `/student.html`, `/teacher.html` – dashboards (require login)
+- `/demo` – DOM / Promises demo (local task list + quote API)
 
 ## Future Improvements
 

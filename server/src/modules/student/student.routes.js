@@ -4,6 +4,7 @@ import { requireAuth, requireRole } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import * as student from "./student.controller.js";
 import { myAttendance } from "../attendance/attendance.controller.js";
+import { learningAnalytics, productivityCalendar } from "./analytics.controller.js";
 
 const router = Router();
 
@@ -33,5 +34,7 @@ router.post("/study-plan", validate({ body: studyPlanSchema }), student.studyPla
 router.post("/focus-sessions", validate({ body: focusSessionSchema }), student.saveFocusSession);
 router.get("/productivity", student.productivity);
 router.get("/attendance", myAttendance);
+router.get("/analytics", validate({ query: z.object({ range: z.enum(["week", "month"]).default("week") }) }), learningAnalytics);
+router.get("/calendar", validate({ query: z.object({ month: z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/, "Month must be YYYY-MM.").optional() }) }), productivityCalendar);
 
 export default router;

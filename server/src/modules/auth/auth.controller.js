@@ -47,6 +47,30 @@ export async function me(req, res) {
     res.json({ success: true, user });
 }
 
+/** Update own name and personal preferences (role/email are admin-managed). */
+export async function updateProfile(req, res) {
+    const user = await User.findById(req.user.id);
+    if (!user) throw notFound("User not found.");
+    if (req.body.name !== undefined) user.name = req.body.name;
+    if (req.body.preferences?.dailyFocusGoalMinutes !== undefined) {
+        user.set("preferences.dailyFocusGoalMinutes", req.body.preferences.dailyFocusGoalMinutes);
+    }
+    await user.save();
+    res.json({ success: true, message: "Profile updated.", user });
+}
+
+/** Change own password; requires the current one. Re-hashed by the model hook. */
+export async function changePassword(req, res) {
+    const user = await User.findById(req.user.id).select("+password");
+    if (!user) throw notFound("User not found.");
+    if (!(await bcrypt.compare(req.body.currentPassword, user.password))) {
+        throw new AppError(400, "Your current password is incorrect.", [{ field: "currentPassword", message: "Your current password is incorrect." }]);
+    }
+    user.password = req.body.newPassword;
+    await user.save();
+    res.json({ success: true, message: "Password changed." });
+}
+
 export function logout(req, res) {
     res.clearCookie(AUTH_COOKIE, cookieOptions());
     res.json({ success: true, message: "Logged out successfully." });

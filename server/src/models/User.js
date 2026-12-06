@@ -43,6 +43,10 @@ const userSchema = new mongoose.Schema({
     isActive: {
         type: Boolean,
         default: true
+    },
+    // Personal settings (Profile & Settings page).
+    preferences: {
+        dailyFocusGoalMinutes: { type: Number, min: 10, max: 720, default: 120 }
     }
 }, {
     timestamps: true,

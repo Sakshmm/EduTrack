@@ -3,6 +3,77 @@ import { Assignment } from "../../models/Assignment.js";
 import { Submission } from "../../models/Submission.js";
 import { Enrollment } from "../../models/Enrollment.js";
 import { teacherStudentIds } from "../../services/access.service.js";
+import { Course } from "../../models/Course.js";
+import { User } from "../../models/User.js";
+import { AttendanceSession } from "../../models/AttendanceSession.js";
+import { buildSupportRows } from "../../services/support.service.js";
+import { attendancePercentage, statusCounters } from "../../services/attendance.service.js";
+import { notify } from "../../services/notification.service.js";
+import { notFound } from "../../utils/AppError.js";
+
+/**
+ * Students who may need academic support, across the teacher's courses
+ * (optionally one course). See services/support.service.js for the rules.
+ */
+export async function supportOverview(req, res) {
+    const teacherId = new mongoose.Types.ObjectId(req.user.id);
+    const courseFilter = { teacherIds: teacherId, ...(req.validatedQuery.courseId ? { _id: req.validatedQuery.courseId } : {}) };
+    const courses = await Course.find(courseFilter).select("code title").lean();
+    const courseIds = courses.map(course => course._id);
+
+    const enrollments = await Enrollment.find({ courseId: { $in: courseIds }, status: "active" }).select("courseId studentId").lean();
+    const studentIds = [...new Set(enrollments.map(item => String(item.studentId)))].map(id => new mongoose.Types.ObjectId(id));
+
+    const assignmentFilter = req.validatedQuery.courseId
+        ? { teacherId, courseId: { $in: courseIds } }
+        : { teacherId, $or: [{ courseId: { $in: courseIds } }, { courseId: null }] };
+
+    const [students, assignments, attendanceRows] = await Promise.all([
+        User.find({ _id: { $in: studentIds } }).select("name email").lean(),
+        Assignment.find(assignmentFilter).select("dueDate courseId").lean(),
+        AttendanceSession.aggregate([
+            { $match: { courseId: { $in: courseIds } } },
+            { $unwind: "$records" },
+            { $match: { "records.studentId": { $in: studentIds } } },
+            { $group: { _id: "$records.studentId", ...statusCounters } }
+        ])
+    ]);
+    const submissions = await Submission.find({ assignmentId: { $in: assignments.map(item => item._id) }, studentId: { $in: studentIds } })
+        .select("assignmentId studentId status grade submittedAt").lean();
+
+    const attendance = new Map(attendanceRows.map(row => [String(row._id), attendancePercentage(row)]));
+    const rows = buildSupportRows({ students, assignments, enrollments, submissions, attendance });
+    const codeById = new Map(courses.map(course => [String(course._id), course.code]));
+
+    res.json({
+        success: true,
+        courses: courses.map(course => ({ id: course._id, code: course.code, title: course.title })),
+        summary: {
+            students: rows.length,
+            high: rows.filter(row => row.risk.level === "High").length,
+            medium: rows.filter(row => row.risk.level === "Medium").length,
+            low: rows.filter(row => row.risk.level === "Low").length
+        },
+        method: "Rule-based: overdue work not submitted, average grade, attendance, late submissions and recent inactivity. Focus-timer data is not used.",
+        students: rows.map(row => ({ ...row, courses: row.courseIds.map(id => codeById.get(id)).filter(Boolean) }))
+    });
+}
+
+/** Send a private support message to a student in one of the teacher's courses. */
+export async function messageStudent(req, res) {
+    const courseIds = await Course.distinct("_id", { teacherIds: req.user.id });
+    const enrolled = await Enrollment.exists({ courseId: { $in: courseIds }, studentId: req.params.studentId, status: "active" });
+    if (!enrolled) throw notFound("Student not found in your courses.");
+
+    const teacher = await User.findById(req.user.id).select("name").lean();
+    await notify([req.params.studentId], {
+        type: "announcement",
+        title: `Message from ${teacher.name}`,
+        message: req.body.message,
+        link: "/student/notifications"
+    });
+    res.status(201).json({ success: true, message: "Message sent. The student will see it in their notifications." });
+}
 
 /**
  * Class overview for the current teacher.

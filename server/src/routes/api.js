@@ -7,6 +7,7 @@
 import { Router } from "express";
 import copilotRoutes from "../modules/copilot/copilot.routes.js";
 import placementRoutes from "../modules/placement/placement.routes.js";
+import studyRoomRoutes from "../modules/studyRooms/studyRooms.routes.js";
 import { cacheInfo } from "../services/cache.service.js";
 import { eventLoopDelay } from "../services/runtime.service.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
@@ -41,6 +42,7 @@ router.get("/health", (req, res) => {
 
 router.use("/copilot", copilotRoutes);
 router.use("/placement", placementRoutes);
+router.use("/study-rooms", studyRoomRoutes);
 
 router.use("/", authRoutes);
 router.use("/assignments", assignmentRoutes);

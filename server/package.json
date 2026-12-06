@@ -17,7 +17,8 @@
     "repl": "node scripts/repl.mjs",
     "lint": "eslint .",
     "debug": "node --inspect server.js",
-    "debug:break": "node --inspect-brk server.js"
+    "debug:break": "node --inspect-brk server.js",
+    "perf": "node scripts/perf-analysis.mjs"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",

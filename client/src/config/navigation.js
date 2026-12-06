@@ -23,6 +23,7 @@ export const NAVIGATION = {
     { to: "/teacher/grading", label: "Grading", icon: ClipboardCheck },
     { to: "/teacher/analytics", label: "Analytics", icon: BarChart3 },
     { to: "/teacher/announcements", label: "Announcements", icon: Megaphone },
+    { to: "/teacher/classic", label: "Classic dashboard", icon: Wrench },
     { to: "/teacher/notifications", label: "Notifications", icon: Bell }
   ],
   admin: [

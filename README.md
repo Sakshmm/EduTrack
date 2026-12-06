@@ -172,4 +172,4 @@ Docker was not available on the development machine, so these files have **not b
 
 ## Legacy pages
 
-The original vanilla-JS pages still work while their features move to React. They are served by the API at `http://localhost:3000`: `/` (login), `/student.html`, `/teacher.html`, and `/demo` (the DOM / Promises demo). The React app embeds the two dashboards as the "Dashboard" page of each role.
+The original vanilla-JS pages still work while their features move to React. They are served by the API at `http://localhost:3000`: `/` (login), `/student.html`, `/teacher.html`, and `/demo` (the DOM / Promises demo). Both roles now have React dashboards; the originals remain available as "Focus & planner (classic)" (student) and "Classic dashboard" (teacher).

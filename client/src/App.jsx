@@ -27,6 +27,7 @@ const TeacherCoursesPage = lazy(() => import("./pages/teacher/TeacherCoursesPage
 const TeacherAssignmentsPage = lazy(() => import("./pages/teacher/TeacherAssignmentsPage"));
 const GradingPage = lazy(() => import("./pages/teacher/GradingPage"));
 const AnalyticsPage = lazy(() => import("./pages/teacher/AnalyticsPage"));
+const TeacherDashboardPage = lazy(() => import("./pages/teacher/TeacherDashboardPage"));
 
 const AdminOverviewPage = lazy(() => import("./pages/admin/AdminOverviewPage"));
 const UsersPage = lazy(() => import("./pages/admin/UsersPage"));
@@ -71,7 +72,8 @@ export default function App() {
         </Route>
 
         <Route path="/teacher" element={shell(["teacher"])}>
-          <Route index element={<LegacyDashboardPage page="teacher" />} />
+          <Route index element={<TeacherDashboardPage />} />
+          <Route path="classic" element={<LegacyDashboardPage page="teacher" />} />
           <Route path="courses" element={<TeacherCoursesPage />} />
           {courseRoutes}
           <Route path="assignments" element={<TeacherAssignmentsPage />} />

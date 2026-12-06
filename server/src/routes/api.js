@@ -17,6 +17,7 @@ import departmentRoutes from "../modules/departments/departments.routes.js";
 import courseRoutes from "../modules/courses/courses.routes.js";
 import adminRoutes from "../modules/admin/admin.routes.js";
 import directoryRoutes from "../modules/directory/directory.routes.js";
+import notificationRoutes from "../modules/notifications/notifications.routes.js";
 
 const router = Router();
 
@@ -40,5 +41,6 @@ router.use("/departments", departmentRoutes);
 router.use("/courses", courseRoutes);
 router.use("/admin", adminRoutes);
 router.use("/directory", directoryRoutes);
+router.use("/notifications", notificationRoutes);
 
 export default router;

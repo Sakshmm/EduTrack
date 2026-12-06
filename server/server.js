@@ -9,6 +9,7 @@ import { env } from "./src/config/env.js";
 import { connectDB, disconnectDB } from "./src/config/db.js";
 import { createApp } from "./src/app.js";
 import { logger } from "./src/utils/logger.js";
+import { startDeadlineReminderJob } from "./src/jobs/deadlineReminders.js";
 
 const SHUTDOWN_TIMEOUT_MS = 10_000;
 
@@ -24,6 +25,9 @@ async function start() {
         logger.info(`EduTrack running at http://localhost:${env.PORT} (${env.NODE_ENV})`);
     });
 
+    // Background job (timer is unref'd, so it never keeps the process alive).
+    const stopReminders = env.isTest ? () => {} : startDeadlineReminderJob();
+
     let shuttingDown = false;
 
     async function shutdown(signal) {
@@ -31,6 +35,7 @@ async function start() {
         shuttingDown = true;
         logger.info(`${signal} received, shutting down...`);
 
+        stopReminders();
         // Force-exit if connections refuse to drain.
         setTimeout(() => process.exit(1), SHUTDOWN_TIMEOUT_MS).unref();
 

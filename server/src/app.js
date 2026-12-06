@@ -15,8 +15,11 @@ import { requestId, httpLogger } from "./middleware/requestLogger.js";
 import { apiNotFound, errorHandler } from "./middleware/errorHandler.js";
 import apiRoutes from "./routes/api.js";
 import pageRoutes from "./routes/pages.js";
+import { registerNotificationListeners } from "./events/notificationListeners.js";
 
 export function createApp() {
+    registerNotificationListeners();
+
     const app = express();
 
     app.disable("x-powered-by");

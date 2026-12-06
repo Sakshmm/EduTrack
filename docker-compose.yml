@@ -1,0 +1,52 @@
+# EduTrack: web (NGINX + React) → api (Express) → mongo + redis
+#
+#   JWT_SECRET=$(openssl rand -hex 32) docker compose up --build
+#   open http://localhost:8080   (seed demo data: docker compose exec api npm run seed)
+#
+# NOTE: written without Docker available on the development machine;
+# not yet run. Services find each other by name on the compose network.
+services:
+  api:
+    build: .
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      MONGODB_URI: mongodb://mongo:27017/edutrack
+      REDIS_URL: redis://redis:6379
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET (at least 32 characters)}
+      CLIENT_ORIGIN: http://localhost:8080
+    volumes:
+      - uploads:/app/server/uploads
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_started
+    restart: unless-stopped
+
+  web:
+    build: ./client
+    ports:
+      - "8080:80"
+    depends_on:
+      - api
+    restart: unless-stopped
+
+  mongo:
+    image: mongo:8
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+
+volumes:
+  mongo-data:
+  uploads:

@@ -1606,6 +1606,312 @@
           }
         },
         {
+          "name": "GET /copilot/status",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/copilot/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "copilot",
+                "status"
+              ]
+            },
+            "description": "Active provider (demo), its disclaimer, and the student context used (courses, pending assignments)."
+          }
+        },
+        {
+          "name": "POST /copilot/ask",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/copilot/ask",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "copilot",
+                "ask"
+              ]
+            },
+            "description": "mode: explain {question} | quiz {topic} | summarize {text} | plan {hours}. Demo provider: curated explanations and quizzes, extractive summaries, plans from real deadlines. Responses carry mode: \"demo\".",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"mode\": \"explain\",\n  \"question\": \"How does the event loop work?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /placement",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/placement",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "placement"
+              ]
+            },
+            "description": "Own profile, weighted readiness report with skill gaps, weekly goal progress and 8-week history."
+          }
+        },
+        {
+          "name": "PUT /placement",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/placement",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "placement"
+              ]
+            },
+            "description": "Set target role and weekly goal.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"targetRole\": \"Backend Developer\",\n  \"weeklyGoal\": {\n    \"problems\": 15,\n    \"minutes\": 240\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /placement/skills",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "if (pm.response.code < 300) {",
+                  "    const value = pm.response.json()?.[\"profile\"]?.[\"skills\"]?.[0]?.[\"id\"];",
+                  "    if (value) pm.environment.set(\"skillId\", value);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/placement/skills",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "placement",
+                "skills"
+              ]
+            },
+            "description": "Add a self-assessed skill (level 0–5).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Graphs\",\n  \"category\": \"DSA\",\n  \"level\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /placement/skills/:skillId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/placement/skills/{{skillId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "placement",
+                "skills",
+                "{{skillId}}"
+              ]
+            },
+            "description": "Update a skill level or name.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"level\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /placement/practice",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/placement/practice",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "placement",
+                "practice"
+              ]
+            },
+            "description": "Log practice (problems and/or minutes); keeps the newest 500 entries.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category\": \"DSA\",\n  \"problems\": 5,\n  \"minutes\": 60\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /placement/skills/:skillId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/placement/skills/{{skillId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "placement",
+                "skills",
+                "{{skillId}}"
+              ]
+            },
+            "description": "Remove a skill."
+          }
+        },
+        {
           "name": "GET /notifications",
           "event": [
             {
@@ -1993,6 +2299,36 @@
               ]
             },
             "description": "Pairwise Jaccard word-set similarity of submitted files. A screening signal, not proof of plagiarism."
+          }
+        },
+        {
+          "name": "GET /assignments/:assignmentId/grades.csv",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/assignments/{{assignmentId}}/grades.csv",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "assignments",
+                "{{assignmentId}}",
+                "grades.csv"
+              ]
+            },
+            "description": "Streamed CSV grade export (cursor → Readable → pipeline); spreadsheet formulas neutralised."
           }
         },
         {

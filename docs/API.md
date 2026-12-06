@@ -2,7 +2,7 @@
 
 > Generated from `server/docs/endpoints.mjs` by `npm run docs --prefix server`. Do not edit by hand.
 
-56 endpoints. Every endpoint is also exercised by `server/tests/docs.test.js`.
+65 endpoints. Every endpoint is also exercised by `server/tests/docs.test.js`.
 
 ## Conventions
 
@@ -195,6 +195,7 @@
 | `POST` | `/api/assignments/:assignmentId/submit` | student | Mark as submitted without a file (400 if already submitted). In this workflow it returns 400 because the upload above already submitted. |
 | `GET` | `/api/assignments/:assignmentId/submissions` | teacher, admin | All submissions for an assignment (owner teacher or admin), with grades and versions. |
 | `GET` | `/api/assignments/:assignmentId/similarity` | teacher, admin | Pairwise Jaccard word-set similarity of submitted files. A screening signal, not proof of plagiarism. |
+| `GET` | `/api/assignments/:assignmentId/grades.csv` | teacher, admin | Streamed CSV grade export (cursor → Readable → pipeline); spreadsheet formulas neutralised. |
 | `DELETE` | `/api/assignments/:assignmentId` | teacher, admin | Delete (owner or admin). 409 once any student has submitted. Returns 409 in this workflow because a submission exists. |
 
 **`POST /api/assignments`** request body:
@@ -305,6 +306,73 @@ assignmentFile: <file.pdf | file.docx | file.txt>
 ```json
 {
   "durationMinutes": 25
+}
+```
+
+## AI Copilot (demo mode)
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/copilot/status` | student | Active provider (demo), its disclaimer, and the student context used (courses, pending assignments). |
+| `POST` | `/api/copilot/ask` | student | mode: explain {question} | quiz {topic} | summarize {text} | plan {hours}. Demo provider: curated explanations and quizzes, extractive summaries, plans from real deadlines. Responses carry mode: "demo". |
+
+**`POST /api/copilot/ask`** request body:
+
+```json
+{
+  "mode": "explain",
+  "question": "How does the event loop work?"
+}
+```
+
+## Placement readiness
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/placement` | student | Own profile, weighted readiness report with skill gaps, weekly goal progress and 8-week history. |
+| `PUT` | `/api/placement` | student | Set target role and weekly goal. |
+| `POST` | `/api/placement/skills` | student | Add a self-assessed skill (level 0–5). |
+| `PATCH` | `/api/placement/skills/:skillId` | student | Update a skill level or name. |
+| `POST` | `/api/placement/practice` | student | Log practice (problems and/or minutes); keeps the newest 500 entries. |
+| `DELETE` | `/api/placement/skills/:skillId` | student | Remove a skill. |
+
+**`PUT /api/placement`** request body:
+
+```json
+{
+  "targetRole": "Backend Developer",
+  "weeklyGoal": {
+    "problems": 15,
+    "minutes": 240
+  }
+}
+```
+
+**`POST /api/placement/skills`** request body:
+
+```json
+{
+  "name": "Graphs",
+  "category": "DSA",
+  "level": 3
+}
+```
+
+**`PATCH /api/placement/skills/:skillId`** request body:
+
+```json
+{
+  "level": 4
+}
+```
+
+**`POST /api/placement/practice`** request body:
+
+```json
+{
+  "category": "DSA",
+  "problems": 5,
+  "minutes": 60
 }
 ```
 

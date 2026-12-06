@@ -3,6 +3,7 @@ import { z } from "zod";
 import { requireAuth, requireRole } from "../../middleware/auth.js";
 import { validate } from "../../middleware/validate.js";
 import * as student from "./student.controller.js";
+import { myAttendance } from "../attendance/attendance.controller.js";
 
 const router = Router();
 
@@ -31,5 +32,6 @@ router.get("/deadline-risks", student.deadlineRisks);
 router.post("/study-plan", validate({ body: studyPlanSchema }), student.studyPlan);
 router.post("/focus-sessions", validate({ body: focusSessionSchema }), student.saveFocusSession);
 router.get("/productivity", student.productivity);
+router.get("/attendance", myAttendance);
 
 export default router;

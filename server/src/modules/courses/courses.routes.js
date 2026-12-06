@@ -3,6 +3,7 @@ import { requireAuth, requireRole } from "../../middleware/auth.js";
 import { validate, objectIdParam } from "../../middleware/validate.js";
 import { createCourseSchema, enrollSchema, listCoursesQuery, updateCourseSchema } from "./courses.schemas.js";
 import * as courses from "./courses.controller.js";
+import attendanceRoutes from "../attendance/attendance.routes.js";
 
 const router = Router();
 
@@ -24,5 +25,7 @@ router.route("/:id")
 router.get("/:id/students", requireRole("admin", "teacher"), courses.listCourseStudents);
 router.post("/:id/enrollments", requireRole("admin", "teacher"), validate({ body: enrollSchema }), courses.enrollStudents);
 router.delete("/:id/enrollments/:studentId", requireRole("admin", "teacher"), courses.dropStudent);
+
+router.use("/:id/attendance", attendanceRoutes);
 
 export default router;

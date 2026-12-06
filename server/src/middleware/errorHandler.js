@@ -52,7 +52,6 @@ function normalize(error) {
 
 // Express recognises error handlers by their four parameters, so `next`
 // must stay in the signature even though it is unused.
-// eslint-disable-next-line no-unused-vars
 export function errorHandler(error, req, res, next) {
     const known = normalize(error);
 

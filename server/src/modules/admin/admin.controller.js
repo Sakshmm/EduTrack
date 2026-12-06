@@ -9,7 +9,10 @@ import { badRequest, conflict, notFound } from "../../utils/AppError.js";
 import { compact } from "../../utils/object.js";
 import { escapeRegex, pageMeta, toSkipLimit } from "../../utils/pagination.js";
 import { recordAudit } from "../../services/audit.service.js";
-import { remember } from "../../services/cache.service.js";
+import { cacheInfo, remember } from "../../services/cache.service.js";
+import { eventLoopExperiment, runtimeSnapshot } from "../../services/runtime.service.js";
+import { dbState } from "../../config/db.js";
+import mongoose from "mongoose";
 
 async function assertDepartment(departmentId) {
     if (departmentId && !(await Department.exists({ _id: departmentId }))) throw badRequest("Department not found.");
@@ -142,4 +145,23 @@ export async function auditLogs(req, res) {
         logs: entries.map(entry => ({ ...entry, id: entry._id, actorName: entry.actorId?.name || "Deleted user" })),
         pagination: pageMeta(paging, total)
     });
+}
+
+/** Admin System Health: Node.js runtime, host, database and cache status. */
+export async function system(req, res) {
+    const started = performance.now();
+    await mongoose.connection.db.admin().ping();
+    const databasePingMs = Math.round((performance.now() - started) * 10) / 10;
+
+    res.json({
+        success: true,
+        runtime: runtimeSnapshot(),
+        database: { state: dbState(), pingMs: databasePingMs, name: mongoose.connection.name },
+        cache: cacheInfo()
+    });
+}
+
+/** Run the event-loop ordering experiment and return what actually happened. */
+export async function eventLoopDemo(req, res) {
+    res.json({ success: true, order: await eventLoopExperiment() });
 }

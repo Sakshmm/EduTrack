@@ -14,7 +14,10 @@
     "seed": "node scripts/seed.mjs",
     "docs": "node scripts/generate-docs.mjs",
     "verify:postman": "node scripts/verify-postman.mjs",
-    "repl": "node scripts/repl.mjs"
+    "repl": "node scripts/repl.mjs",
+    "lint": "eslint .",
+    "debug": "node --inspect server.js",
+    "debug:break": "node --inspect-brk server.js"
   },
   "dependencies": {
     "bcrypt": "^6.0.0",
@@ -35,6 +38,9 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.16.0",
+    "globals": "^17.15.0",
     "mongodb-memory-server": "^11.4.0",
     "supertest": "^7.3.2"
   },

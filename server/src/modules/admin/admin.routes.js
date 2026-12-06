@@ -11,6 +11,8 @@ router.param("id", objectIdParam);
 router.use(requireAuth, requireRole("admin"));
 
 router.get("/overview", admin.overview);
+router.get("/system", admin.system);
+router.get("/system/event-loop-demo", admin.eventLoopDemo);
 router.get("/audit-logs", validate({ query: auditQuery }), admin.auditLogs);
 
 router.route("/users")

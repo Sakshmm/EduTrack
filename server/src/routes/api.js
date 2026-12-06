@@ -5,10 +5,10 @@
  * the existing dashboards already call).
  */
 import { Router } from "express";
-import { monitorEventLoopDelay } from "node:perf_hooks";
 import copilotRoutes from "../modules/copilot/copilot.routes.js";
 import placementRoutes from "../modules/placement/placement.routes.js";
 import { cacheInfo } from "../services/cache.service.js";
+import { eventLoopDelay } from "../services/runtime.service.js";
 import { requireAuth, requireRole } from "../middleware/auth.js";
 import { dbState } from "../config/db.js";
 import authRoutes from "../modules/auth/auth.routes.js";
@@ -25,21 +25,15 @@ import notificationRoutes from "../modules/notifications/notifications.routes.js
 
 const router = Router();
 
-// Event-loop delay histogram (perf_hooks): how long callbacks wait before
-// the single JavaScript thread gets to them. High values mean something is
-// blocking the loop (e.g. heavy synchronous work in a request handler).
-const loopDelay = monitorEventLoopDelay({ resolution: 20 });
-loopDelay.enable();
 
 /** Liveness/readiness probe for Docker and load balancers. */
 router.get("/health", (req, res) => {
     const database = dbState();
-    const ms = nanoseconds => Math.round((nanoseconds / 1e6) * 10) / 10;
     res.status(database === "connected" ? 200 : 503).json({
         status: database === "connected" ? "ok" : "degraded",
         database,
         uptimeSeconds: Math.round(process.uptime()),
-        eventLoopDelayMs: { mean: ms(loopDelay.mean), p99: ms(loopDelay.percentile(99)), max: ms(loopDelay.max) },
+        eventLoopDelayMs: eventLoopDelay(),
         memoryMb: Math.round(process.memoryUsage().rss / 1048576),
         cache: cacheInfo()
     });

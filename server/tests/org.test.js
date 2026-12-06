@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import bcrypt from "bcrypt";
 import mongoose from "mongoose";
 import {
-    anonymous, createCourseWith, createUser, login, PASSWORD, startTestServer, stopTestServer
+    anonymous, createUser, login, PASSWORD, startTestServer, stopTestServer
 } from "./helpers/harness.js";
 import { User } from "../src/models/User.js";
 import { AuditLog } from "../src/models/AuditLog.js";

@@ -1,4 +1,12 @@
 import { Notification } from "../models/Notification.js";
+import { publishRealtime } from "./realtime.client.js";
+
+/** Tell connected browsers (via the realtime service) who got something new. */
+function announce(docs) {
+    const byUser = new Map();
+    for (const doc of docs ?? []) byUser.set(String(doc.userId), doc);
+    for (const [userId, doc] of byUser) publishRealtime([userId], "notification", { title: doc.title, type: doc.type });
+}
 
 /**
  * Send the same notification to many users in one insert.
@@ -23,10 +31,12 @@ export async function notify(userIds, { type, title, message = "", link = "", de
 
     try {
         const created = await Notification.insertMany(docs, { ordered: false });
+        announce(created);
         return created.length;
     } catch (error) {
         // Some (or all) rows were duplicates: count the ones that went in.
         if (error?.code === 11000 || error?.writeErrors?.every(item => item.code === 11000)) {
+            announce(error.insertedDocs);
             return error.insertedDocs?.length ?? error.result?.insertedCount ?? 0;
         }
         throw error;

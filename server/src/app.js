@@ -17,15 +17,24 @@ import apiRoutes from "./routes/api.js";
 import pageRoutes from "./routes/pages.js";
 import { registerNotificationListeners } from "./events/notificationListeners.js";
 
+/** "true"/"false", a hop count, or a preset/subnet list such as "loopback". */
+function trustProxySetting(value, isProduction) {
+    if (value === undefined) return isProduction ? 1 : false;
+    if (value === "true" || value === "false") return value === "true";
+    return /^\d+$/.test(value) ? Number(value) : value;
+}
+
 export function createApp() {
     registerNotificationListeners();
 
     const app = express();
 
     app.disable("x-powered-by");
-    // Behind Docker/NGINX/a cloud load balancer, trust the first proxy so
-    // req.ip (used by the rate limiter) is the real client address.
-    if (env.isProduction) app.set("trust proxy", 1);
+    // Behind the gateway / NGINX / a load balancer, trust the proxy so req.ip
+    // (used by the rate limiter and logs) is the real client address. If the
+    // proxy is not trusted, every user appears to share one IP address and
+    // therefore one login rate limit.
+    app.set("trust proxy", trustProxySetting(env.TRUST_PROXY, env.isProduction));
 
     app.use(requestId);
 

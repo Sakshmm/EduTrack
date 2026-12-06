@@ -10,7 +10,7 @@
     "dev:memory": "node scripts/dev-memory.mjs",
     "smoke": "node scripts/smoke-test.mjs",
     "create-user": "node create-user.js",
-    "test": "node --test --test-concurrency=1 \"tests/**/*.test.js\"",
+    "test": "node --test --test-concurrency=1 --test-timeout=60000 \"tests/**/*.test.js\"",
     "seed": "node scripts/seed.mjs",
     "docs": "node scripts/generate-docs.mjs",
     "verify:postman": "node scripts/verify-postman.mjs",
@@ -18,7 +18,8 @@
     "lint": "eslint .",
     "debug": "node --inspect server.js",
     "debug:break": "node --inspect-brk server.js",
-    "perf": "node scripts/perf-analysis.mjs"
+    "perf": "node scripts/perf-analysis.mjs",
+    "dev:stack": "node scripts/dev-stack.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1185.0",

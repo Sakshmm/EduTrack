@@ -1,6 +1,6 @@
-# EduTrack: web (NGINX + React) → api (Express) → mongo + redis
+# EduTrack: web (NGINX + React) → gateway → api (Express) + realtime (SSE) → mongo + redis
 #
-#   JWT_SECRET=$(openssl rand -hex 32) docker compose up --build
+#   JWT_SECRET=$(openssl rand -hex 32) INTERNAL_API_KEY=$(openssl rand -hex 16) docker compose up --build
 #   open http://localhost:8080   (seed demo data: docker compose exec api npm run seed)
 #
 # NOTE: written without Docker available on the development machine;
@@ -14,6 +14,9 @@ services:
       MONGODB_URI: mongodb://mongo:27017/edutrack
       REDIS_URL: redis://redis:6379
       JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET (at least 32 characters)}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY:?Set INTERNAL_API_KEY (at least 16 characters)}
+      REALTIME_URL: http://realtime:4000
+      TRUST_PROXY: "2"
       CLIENT_ORIGIN: http://localhost:8080
     volumes:
       - uploads:/app/server/uploads
@@ -24,12 +27,39 @@ services:
         condition: service_started
     restart: unless-stopped
 
+  realtime:
+    image: node:22-alpine
+    working_dir: /app
+    command: ["node", "realtime/index.mjs"]
+    volumes:
+      - ./services:/app:ro
+    environment:
+      REALTIME_PORT: 4000
+      JWT_SECRET: ${JWT_SECRET}
+      INTERNAL_API_KEY: ${INTERNAL_API_KEY}
+    restart: unless-stopped
+
+  gateway:
+    image: node:22-alpine
+    working_dir: /app
+    command: ["node", "gateway/index.mjs"]
+    volumes:
+      - ./services:/app:ro
+    environment:
+      GATEWAY_PORT: 8000
+      # Service discovery: every instance of every service.
+      SERVICES: api=http://api:3000;realtime=http://realtime:4000
+    depends_on:
+      - api
+      - realtime
+    restart: unless-stopped
+
   web:
     build: ./client
     ports:
       - "8080:80"
     depends_on:
-      - api
+      - gateway
     restart: unless-stopped
 
   mongo:

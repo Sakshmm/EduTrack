@@ -27,6 +27,16 @@ const schema = z.object({
     // Where uploaded files are stored. Defaults to server/uploads.
     UPLOAD_DIR: z.string().optional(),
 
+    // Which proxies to trust for X-Forwarded-For (Express "trust proxy"):
+    // e.g. "loopback" behind the local gateway, "1" behind one load balancer.
+    // Default: 1 in production, off otherwise.
+    TRUST_PROXY: z.string().optional(),
+
+    // Realtime microservice (optional): where to publish live events, and
+    // the shared key that authorises the API to publish.
+    REALTIME_URL: z.string().optional(),
+    INTERNAL_API_KEY: z.string().min(16, "must be at least 16 characters").optional(),
+
     // File storage: "local" (UPLOAD_DIR) or "s3" (any S3-compatible store).
     STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
     S3_BUCKET: z.string().optional(),

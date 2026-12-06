@@ -12,7 +12,10 @@ export default defineConfig({
       "/api": { target: API_TARGET, changeOrigin: true },
       // Legacy dashboards (embedded while they are migrated to React).
       // Proxying keeps them same-origin with the React app.
-      "^/(student|teacher)\\.html$": { target: API_TARGET, changeOrigin: true }
+      "^/(student|teacher)\\.html$": { target: API_TARGET, changeOrigin: true },
+      // Live notifications: only available when the gateway from
+      // "npm run dev:stack" is running; otherwise the client falls back to polling.
+      "/realtime": { target: process.env.VITE_GATEWAY_TARGET || "http://localhost:8000", changeOrigin: true }
     }
   },
   test: {

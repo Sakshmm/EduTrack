@@ -9,6 +9,8 @@
     "dev:memory": "npm run dev:memory --prefix server",
     "dev:client": "npm run dev --prefix client",
     "build:client": "npm run build --prefix client",
-    "smoke": "npm run smoke --prefix server"
+    "smoke": "npm run smoke --prefix server",
+    "test:client": "npm test --prefix client",
+    "test": "npm test --prefix client && npm run smoke --prefix server"
   }
 }

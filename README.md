@@ -60,7 +60,14 @@ StudyFlow/
 │   │   └── dev-memory.mjs   Run locally without Atlas (demo accounts)
 │   ├── create-user.js       CLI to create student/teacher/admin accounts
 │   └── .env.example         Copy to server/.env
-├── client/                  React + Vite app (proxies /api to :3000)
+├── client/                  React + Vite + Tailwind CSS v4
+│   └── src/
+│       ├── styles/index.css Design tokens (colours, shadows, type) → Tailwind utilities
+│       ├── components/ui/   Design-system components (Button, Card, FormField, Badge, ...)
+│       ├── layouts/         AppShell: navy sidebar + responsive drawer
+│       ├── context/ hooks/  AuthContext (useReducer), useAuth, useFetch
+│       ├── pages/           public/ student/ teacher/ (nested, role-protected routes)
+│       └── lib/             API client, formatting, class-name helper
 ├── legacy/                  Original vanilla-JS pages, served by the server
 │   ├── login.html  student.html  teacher.html
 │   └── index.html + app.js + api.js   DOM / Promises demo  →  /demo
@@ -95,10 +102,21 @@ otherwise the server will fail to connect.
 | `npm run dev:memory` | Same, but on a throwaway in-memory database with **demo accounts** (no Atlas needed) |
 | `npm run dev:client` | React app on http://localhost:5173 (run alongside the server) |
 | `npm run smoke` | End-to-end test of every API feature (in-memory database) |
+| `npm run test:client` | Frontend unit/integration tests (Vitest + Testing Library) |
+| `npm test` | Both of the above |
 
 Create real accounts with `npm run create-user --prefix server`.
 
 ### Pages
+
+React app (http://localhost:5173 with `npm run dev:client`):
+
+- `/login` – sign in
+- `/student`, `/teacher` – dashboards (the original dashboards, embedded while they are rebuilt)
+- `/student/assignments` – assignments with status, search and filters
+- `/teacher/analytics` – class submission analytics
+
+Server-rendered legacy pages (http://localhost:3000):
 
 - `/` – login
 - `/student.html`, `/teacher.html` – dashboards (require login)

@@ -1,0 +1,94 @@
+/*
+ * EduTrack design system: tokens.
+ *
+ * Every colour, radius and shadow used by the UI is defined here once.
+ * Tailwind v4 turns each --color-* / --shadow-* / --radius-* token into
+ * utilities (bg-brand-600, text-fg-muted, shadow-card, ...), so components
+ * never hard-code hex values.
+ */
+@import "@fontsource-variable/inter";
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, "Segoe UI", sans-serif;
+
+  /* Brand: emerald-teal accent */
+  --color-brand-50: #ecfdf6;
+  --color-brand-100: #d1faea;
+  --color-brand-200: #a6f2d6;
+  --color-brand-300: #6ce3bd;
+  --color-brand-400: #33cc9f;
+  --color-brand-500: #12b386;
+  --color-brand-600: #07916d;
+  --color-brand-700: #08745a;
+  --color-brand-800: #0b5c49;
+  --color-brand-900: #0b4b3d;
+
+  /* Navy: sidebar and dark surfaces */
+  --color-navy-950: #0a1020;
+  --color-navy-900: #0f172a;
+  --color-navy-800: #172238;
+  --color-navy-700: #22304b;
+  --color-navy-600: #34445f;
+  --color-navy-300: #9aa7bd;
+  --color-navy-200: #c8d0dc;
+
+  /* Neutral surfaces */
+  --color-canvas: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-subtle: #f1f3f6;
+  --color-line: #e4e7ec;
+  --color-line-strong: #d0d5dd;
+
+  /* Text */
+  --color-fg: #101828;
+  --color-fg-muted: #475467;
+  --color-fg-subtle: #667085;
+
+  /* Status */
+  --color-success-50: #ecfdf3;
+  --color-success-700: #067647;
+  --color-warning-50: #fffaeb;
+  --color-warning-500: #f79009;
+  --color-warning-700: #b54708;
+  --color-danger-50: #fef3f2;
+  --color-danger-500: #f04438;
+  --color-danger-600: #d92d20;
+  --color-danger-700: #b42318;
+  --color-info-50: #eff8ff;
+  --color-info-700: #175cd3;
+
+  /* Elevation: kept subtle on purpose */
+  --shadow-card: 0 1px 2px 0 rgb(16 24 40 / 0.05);
+  --shadow-raised: 0 4px 12px -2px rgb(16 24 40 / 0.08), 0 2px 4px -2px rgb(16 24 40 / 0.04);
+  --shadow-focus: 0 0 0 4px rgb(18 179 134 / 0.18);
+
+  --animate-fade-in: fade-in 160ms ease-out;
+
+  @keyframes fade-in {
+    from { opacity: 0; transform: translateY(2px); }
+    to { opacity: 1; transform: none; }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    @apply bg-canvas font-sans text-sm text-fg;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-brand-500;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

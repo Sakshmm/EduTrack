@@ -1,80 +1,48 @@
+import { Navigate, Route, Routes } from "react-router-dom";
+import { useAuth } from "./hooks/useAuth";
+import { homePathFor } from "./context/auth-context";
+import { ProtectedRoute } from "./components/ProtectedRoute";
+import { PageSpinner } from "./components/ui";
+import { AppShell } from "./layouts/AppShell";
+import LoginPage from "./pages/public/LoginPage";
+import LegacyDashboardPage from "./pages/LegacyDashboardPage";
+import AssignmentsPage from "./pages/student/AssignmentsPage";
+import AnalyticsPage from "./pages/teacher/AnalyticsPage";
+import NotFoundPage from "./pages/NotFoundPage";
 
-import {
-  Routes,
-  Route,
-  Link,
-  Navigate
-} from "react-router-dom";
-
-import Assignments from "./Assignments";
-import Login from "./Login";
-import ProtectedRoute from "./ProtectedRoute";
-
-function Dashboard({ page }) {
-  return (
-    <iframe
-      src={`http://localhost:3000/${page}.html`}
-      title={`${page} Dashboard`}
-      style={{
-        width: "100%",
-        height: "calc(100vh - 55px)",
-        border: "none"
-      }}
-    />
-  );
+/** "/" sends signed-in users to their dashboard and everyone else to login. */
+function HomeRedirect() {
+  const { status, user } = useAuth();
+  if (status === "checking") return <PageSpinner label="Checking your session" />;
+  return <Navigate to={status === "authenticated" ? homePathFor(user.role) : "/login"} replace />;
 }
 
-function App() {
+export default function App() {
   return (
-    <>
-      <nav style={{
-        display: "flex",
-        gap: "25px",
-        padding: "15px",
-        background: "#09141c"
-      }}>
-        <Link to="/student" style={{ color: "#00e68a" }}>Student</Link>
-        <Link to="/teacher" style={{ color: "#00e68a" }}>Teacher</Link>
-        <Link to="/login" style={{ color: "#00e68a" }}>Login</Link>
-        <Link to="/assignments" style={{ color: "#00e68a" }}>Assignments</Link>
-      </nav>
+    <Routes>
+      <Route path="/" element={<HomeRedirect />} />
+      <Route path="/login" element={<LoginPage />} />
 
-      <Routes>
-        <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route
+        path="/student"
+        element={<ProtectedRoute roles={["student"]}><AppShell /></ProtectedRoute>}
+      >
+        <Route index element={<LegacyDashboardPage page="student" />} />
+        <Route path="assignments" element={<AssignmentsPage />} />
+      </Route>
 
-        <Route path="/login" element={<Login />} />
+      <Route
+        path="/teacher"
+        element={<ProtectedRoute roles={["teacher"]}><AppShell /></ProtectedRoute>}
+      >
+        <Route index element={<LegacyDashboardPage page="teacher" />} />
+        <Route path="analytics" element={<AnalyticsPage />} />
+      </Route>
 
-        <Route
-          path="/student"
-          element={
-            <ProtectedRoute role="student">
-              <Dashboard page="student" />
-            </ProtectedRoute>
-          }
-        />
+      {/* Old URL from the first React version. */}
+      <Route path="/assignments" element={<Navigate to="/student/assignments" replace />} />
 
-        <Route
-          path="/teacher"
-          element={
-            <ProtectedRoute role="teacher">
-              <Dashboard page="teacher" />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route
-          path="/assignments"
-          element={
-            <ProtectedRoute role="student">
-              <Assignments />
-            </ProtectedRoute>
-          }
-        />
-
-        <Route path="*" element={<Navigate to="/login" replace />} />
-      </Routes>
-    </>
+      <Route path="*" element={<NotFoundPage />} />
+    </Routes>
   );
 }
-
-export default App;

@@ -1,7 +1,8 @@
 import path from "node:path";
 import { MAX_ATTEMPTS, Submission } from "../../models/Submission.js";
 import { badRequest, conflict, forbidden, notFound } from "../../utils/AppError.js";
-import { resolveStoredFile, removeFile } from "../../services/storage.service.js";
+import { pipeline } from "node:stream/promises";
+import { removeFile, storage } from "../../services/storage.service.js";
 import { extractFileText } from "../../services/fileText.service.js";
 import { events } from "../../events/eventBus.js";
 import { presentSubmission } from "./submissions.presenter.js";
@@ -131,10 +132,13 @@ export async function resubmit(req, res) {
             status: submission.status,
             submittedAt: submission.submittedAt
         });
+        const extractedText = await extractFileText(file.path);
+        const storedKey = await storage.persist(file.path);
+
         submission.attempt += 1;
         submission.fileName = path.basename(file.originalname);
-        submission.filePath = file.filename;
-        submission.extractedText = await extractFileText(file.path);
+        submission.filePath = storedKey;
+        submission.extractedText = extractedText;
         submission.submittedAt = new Date();
         submission.status = late ? "Late" : "Submitted";
         await submission.save();
@@ -150,7 +154,8 @@ export async function resubmit(req, res) {
 /**
  * Download the current file, or an earlier version with ?attempt=N.
  * Students may download their own files; teachers files for their own
- * assignments; admins any. res.download streams the file from disk.
+ * assignments; admins any. The file is streamed from the storage driver
+ * (local disk or S3) straight into the response.
  */
 export async function downloadSubmission(req, res) {
     const submission = await loadSubmission(req.params.id, req.user, "view");
@@ -162,8 +167,10 @@ export async function downloadSubmission(req, res) {
 
     if (!version?.filePath) throw notFound("File not found.");
 
-    const absolutePath = await resolveStoredFile(version.filePath);
-    if (!absolutePath) throw notFound("File is missing from server.");
+    const file = await storage.open(version.filePath);
+    if (!file) throw notFound("File is missing from server.");
 
-    res.download(absolutePath, version.fileName || "submission");
+    res.attachment(version.fileName || "submission");
+    if (file.size != null) res.setHeader("Content-Length", file.size);
+    await pipeline(file.stream, res);
 }

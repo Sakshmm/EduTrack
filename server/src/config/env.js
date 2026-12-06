@@ -26,9 +26,20 @@ const schema = z.object({
 
     // Where uploaded files are stored. Defaults to server/uploads.
     UPLOAD_DIR: z.string().optional(),
+
+    // File storage: "local" (UPLOAD_DIR) or "s3" (any S3-compatible store).
+    STORAGE_DRIVER: z.enum(["local", "s3"]).default("local"),
+    S3_BUCKET: z.string().optional(),
+    S3_REGION: z.string().default("us-east-1"),
+    S3_ENDPOINT: z.string().optional(),          // e.g. MinIO / R2 endpoint; omit for AWS
+    S3_ACCESS_KEY_ID: z.string().optional(),
+    S3_SECRET_ACCESS_KEY: z.string().optional(),
     UPLOAD_MAX_MB: z.coerce.number().positive().max(50).default(10),
     LOGIN_RATE_LIMIT: z.coerce.number().int().positive().default(20)
 }).superRefine((value, ctx) => {
+    if (value.STORAGE_DRIVER === "s3" && !value.S3_BUCKET) {
+        ctx.addIssue({ code: "custom", path: ["S3_BUCKET"], message: "is required when STORAGE_DRIVER=s3" });
+    }
     if (value.NODE_ENV === "production" && value.JWT_SECRET.length < 32) {
         ctx.addIssue({
             code: "custom",

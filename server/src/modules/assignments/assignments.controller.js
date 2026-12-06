@@ -10,7 +10,7 @@ import { escapeRegex, pageMeta, toSkipLimit } from "../../utils/pagination.js";
 import { assignmentFilterFor } from "../../services/access.service.js";
 import { findManageableAssignment, findVisibleAssignment } from "../../services/assignmentAccess.service.js";
 import { extractFileText } from "../../services/fileText.service.js";
-import { removeFile } from "../../services/storage.service.js";
+import { removeFile, storage } from "../../services/storage.service.js";
 import { compareSubmissions } from "../../services/similarity.service.js";
 import { presentSubmission } from "../submissions/submissions.presenter.js";
 import { events } from "../../events/eventBus.js";
@@ -180,26 +180,33 @@ export async function submitAssignment(req, res) {
 /** Submit with a file. Any early exit deletes the already-saved upload. */
 export async function uploadSubmission(req, res) {
     const file = req.file;
+    let storedKey = null;
 
     try {
         const assignment = await findVisibleAssignment(req.params.id, req.user);
         if (!file) throw badRequest("Please select a file.");
 
         await ensureNotSubmitted(assignment._id, req.user.id);
+        const status = submissionStatusFor(assignment);
+
+        // Extract text while the file is still local, then hand it to storage.
+        const extractedText = await extractFileText(file.path);
+        storedKey = await storage.persist(file.path);
 
         const submission = await Submission.create({
             assignmentId: assignment._id,
             studentId: req.user.id,
-            status: submissionStatusFor(assignment),
+            status,
             fileName: path.basename(file.originalname),
-            filePath: file.filename,
-            extractedText: await extractFileText(file.path)
+            filePath: storedKey,
+            extractedText
         });
         events.emit("submission.created", { submission, assignment });
 
         res.status(201).json({ success: true, message: "File uploaded successfully.", submission: presentSubmission(submission) });
     } catch (error) {
         if (file) await removeFile(file.path);
+        if (storedKey) await storage.remove(storedKey).catch(() => {});
         throw error;
     }
 }

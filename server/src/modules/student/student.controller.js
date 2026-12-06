@@ -3,6 +3,7 @@ import { Submission } from "../../models/Submission.js";
 import { FocusSession } from "../../models/FocusSession.js";
 import { calculateRisk, buildStudyPlan } from "../../services/deadline.service.js";
 import { summarizeProductivity } from "../../services/productivity.service.js";
+import { assignmentFilterFor } from "../../services/access.service.js";
 
 /** Ids (as strings) of every assignment the student has submitted. */
 async function submittedAssignmentIds(studentId) {
@@ -10,9 +11,14 @@ async function submittedAssignmentIds(studentId) {
     return new Set(ids.map(String));
 }
 
+/** Only the assignments of the student's own courses. */
+async function visibleAssignments(user) {
+    return Assignment.find(await assignmentFilterFor(user)).sort({ dueDate: 1 }).lean();
+}
+
 export async function deadlineRisks(req, res) {
     const [assignments, submittedIds] = await Promise.all([
-        Assignment.find().sort({ dueDate: 1 }).lean(),
+        visibleAssignments(req.user),
         submittedAssignmentIds(req.user.id)
     ]);
 
@@ -32,7 +38,7 @@ export async function deadlineRisks(req, res) {
 
 export async function studyPlan(req, res) {
     const [assignments, submittedIds] = await Promise.all([
-        Assignment.find().sort({ dueDate: 1 }).lean(),
+        visibleAssignments(req.user),
         submittedAssignmentIds(req.user.id)
     ]);
 

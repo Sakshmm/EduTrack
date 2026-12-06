@@ -76,10 +76,22 @@ async function main() {
     // Seed users directly (there is no registration endpoint yet).
     await mongoose.connect(uri);
     const hash = await bcrypt.hash("Password123!", 10);
-    await mongoose.connection.collection("users").insertMany([
+    const users = mongoose.connection.collection("users");
+    const { insertedIds } = await users.insertMany([
         { name: "Tara Teacher", email: "teacher@test.dev", password: hash, role: "teacher" },
         { name: "Sam Student", email: "student@test.dev", password: hash, role: "student" },
-        { name: "Sia Student", email: "student2@test.dev", password: hash, role: "student" }
+        { name: "Sia Student", email: "student2@test.dev", password: hash, role: "student" },
+        // Not enrolled anywhere: must not see the teacher's assignments.
+        { name: "Out Sider", email: "outsider@test.dev", password: hash, role: "student" }
+    ]);
+    // Tara teaches a course that Sam and Sia are enrolled in.
+    const { insertedId: departmentId } = await mongoose.connection.collection("departments")
+        .insertOne({ name: "Computer Science", code: "CSE" });
+    const { insertedId: courseId } = await mongoose.connection.collection("courses")
+        .insertOne({ code: "CS201", title: "Node.js", departmentId, teacherIds: [insertedIds[0]], isActive: true });
+    await mongoose.connection.collection("enrollments").insertMany([
+        { courseId, studentId: insertedIds[1], status: "active", enrolledAt: new Date() },
+        { courseId, studentId: insertedIds[2], status: "active", enrolledAt: new Date() }
     ]);
     await mongoose.disconnect();
 
@@ -163,7 +175,14 @@ async function main() {
         r = await request("GET", "/api/assignments", { cookie: teacher.cookie });
         check("teacher list includes `id` (dropdowns work)", r.status === 200 && r.data.assignments[0]?.id === assignmentId);
         r = await request("GET", "/api/assignments", { cookie: student.cookie });
-        check("student sees assignments", r.status === 200 && r.data.assignments.length === 1);
+        check("enrolled student sees the teacher's assignment", r.status === 200 && r.data.assignments.length === 1);
+        const outsider = await login("outsider@test.dev", "Password123!", "student");
+        r = await request("GET", "/api/assignments", { cookie: outsider.cookie });
+        check("unenrolled student sees NO assignments", r.status === 200 && r.data.assignments.length === 0);
+        r = await request("POST", `/api/assignments/${assignmentId}/submit`, { cookie: outsider.cookie });
+        check("unenrolled student cannot submit (404)", r.status === 404);
+        r = await request("GET", "/api/student/deadline-risks", { cookie: outsider.cookie });
+        check("unenrolled student has no deadline risks", r.status === 200 && r.data.risks.length === 0);
 
         console.log("\nSubmissions & uploads");
         const upload = (cookie, name, content, type = "text/plain") => {

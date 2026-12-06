@@ -1,5 +1,5 @@
 import {
-  BarChart3, Bell, BookOpen, Building2, ClipboardCheck, ClipboardList, LayoutDashboard, Megaphone, ScrollText, Users
+  BarChart3, Bell, Bot, Target, Wrench, BookOpen, Building2, ClipboardCheck, ClipboardList, LayoutDashboard, Megaphone, ScrollText, Users
 } from "lucide-react";
 
 /**
@@ -11,6 +11,9 @@ export const NAVIGATION = {
     { to: "/student", label: "Dashboard", icon: LayoutDashboard, end: true },
     { to: "/student/assignments", label: "Assignments", icon: ClipboardList },
     { to: "/student/courses", label: "Courses & attendance", icon: BookOpen },
+    { to: "/student/copilot", label: "AI Copilot", icon: Bot },
+    { to: "/student/placement", label: "Placement readiness", icon: Target },
+    { to: "/student/classic", label: "Focus & planner (classic)", icon: Wrench },
     { to: "/student/notifications", label: "Notifications", icon: Bell }
   ],
   teacher: [

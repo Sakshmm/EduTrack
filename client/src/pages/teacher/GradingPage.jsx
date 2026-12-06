@@ -180,6 +180,11 @@ export default function GradingPage() {
             <CardHeader
               title={data.assignment.title}
               description={`Due ${formatDateTime(data.assignment.dueDate)} · ${data.submissions.length} submission(s) · out of ${data.assignment.maxMarks}`}
+              actions={data.submissions.length > 0 && (
+                <a href={`/api/assignments/${data.assignment.id}/grades.csv`} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-line-strong bg-surface px-3 text-xs font-medium shadow-card hover:bg-subtle">
+                  <Download className="size-3.5" aria-hidden="true" /> Export grades (CSV)
+                </a>
+              )}
             />
             {data.submissions.length ? (
               <Table minWidth={900}>

@@ -6,3 +6,4 @@ export { Badge, Alert, EmptyState, Skeleton } from "./Feedback";
 export { PageHeader, StatCard, ProgressBar } from "./Layout";
 export { Dialog, ConfirmDialog } from "./Dialog";
 export { Table, THead, Th, TBody, Td, Pagination } from "./Table";
+export { BarChart, ProgressRing, TargetBars } from "./Charts";

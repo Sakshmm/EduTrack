@@ -19,6 +19,9 @@ const AttendancePage = lazy(() => import("./pages/courses/AttendancePage"));
 const AssignmentsPage = lazy(() => import("./pages/student/AssignmentsPage"));
 const AssignmentDetailPage = lazy(() => import("./pages/student/AssignmentDetailPage"));
 const StudentCoursesPage = lazy(() => import("./pages/student/StudentCoursesPage"));
+const StudentDashboardPage = lazy(() => import("./pages/student/StudentDashboardPage"));
+const CopilotPage = lazy(() => import("./pages/student/CopilotPage"));
+const PlacementPage = lazy(() => import("./pages/student/PlacementPage"));
 
 const TeacherCoursesPage = lazy(() => import("./pages/teacher/TeacherCoursesPage"));
 const TeacherAssignmentsPage = lazy(() => import("./pages/teacher/TeacherAssignmentsPage"));
@@ -57,7 +60,10 @@ export default function App() {
         <Route path="/login" element={<LoginPage />} />
 
         <Route path="/student" element={shell(["student"])}>
-          <Route index element={<LegacyDashboardPage page="student" />} />
+          <Route index element={<StudentDashboardPage />} />
+          <Route path="classic" element={<LegacyDashboardPage page="student" />} />
+          <Route path="copilot" element={<CopilotPage />} />
+          <Route path="placement" element={<PlacementPage />} />
           <Route path="assignments" element={<AssignmentsPage />} />
           <Route path="assignments/:assignmentId" element={<AssignmentDetailPage />} />
           <Route path="courses" element={<StudentCoursesPage />} />

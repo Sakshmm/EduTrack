@@ -3,7 +3,7 @@ import { api } from "../../lib/api";
 import { useFetch } from "../../hooks/useFetch";
 import { formatDateTime } from "../../lib/format";
 import {
-  Alert, Button, Card, CardHeader, EmptyState, PageHeader, ProgressBar, Skeleton, StatCard
+  Alert, BarChart, Button, Card, CardHeader, EmptyState, PageHeader, ProgressBar, Skeleton, StatCard
 } from "../../components/ui";
 
 const loadAnalytics = signal => api.get("/teacher/analytics", { signal }).then(response => response.data);
@@ -47,6 +47,20 @@ export default function AnalyticsPage() {
           <ProgressBar value={overview?.completionRate} label="Overall completion rate" className="mt-3" />
         </div>
       </div>
+
+      {rows.length > 0 && (
+        <Card className="mb-6">
+          <CardHeader title="Completion by assignment" description="Percentage of each course roster that has submitted" />
+          <div className="px-5 py-4">
+            <BarChart
+              data={rows.slice(-10).map(row => ({ label: row.title.slice(0, 12), value: percent(row.submissionCount, row.submissionCount + row.pendingCount) }))}
+              label="Submission completion percentage per assignment"
+              unit="%"
+              max={100}
+            />
+          </div>
+        </Card>
+      )}
 
       <Card>
         <CardHeader title="By assignment" description="Expected submissions are based on each course roster." />

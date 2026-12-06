@@ -1,18 +1,34 @@
-import { BarChart3, ClipboardList, LayoutDashboard } from "lucide-react";
+import {
+  BarChart3, Bell, BookOpen, Building2, ClipboardCheck, ClipboardList, LayoutDashboard, Megaphone, ScrollText, Users
+} from "lucide-react";
 
 /**
- * Sidebar entries per role. Only pages that exist and work are listed;
- * entries are added here as each module is built.
+ * Sidebar entries per role. Only pages that exist and work are listed.
  * `end: true` makes the link active only on an exact path match.
  */
 export const NAVIGATION = {
   student: [
     { to: "/student", label: "Dashboard", icon: LayoutDashboard, end: true },
-    { to: "/student/assignments", label: "Assignments", icon: ClipboardList }
+    { to: "/student/assignments", label: "Assignments", icon: ClipboardList },
+    { to: "/student/courses", label: "Courses & attendance", icon: BookOpen },
+    { to: "/student/notifications", label: "Notifications", icon: Bell }
   ],
   teacher: [
     { to: "/teacher", label: "Dashboard", icon: LayoutDashboard, end: true },
-    { to: "/teacher/analytics", label: "Analytics", icon: BarChart3 }
+    { to: "/teacher/courses", label: "Courses", icon: BookOpen },
+    { to: "/teacher/assignments", label: "Assignments", icon: ClipboardList },
+    { to: "/teacher/grading", label: "Grading", icon: ClipboardCheck },
+    { to: "/teacher/analytics", label: "Analytics", icon: BarChart3 },
+    { to: "/teacher/announcements", label: "Announcements", icon: Megaphone },
+    { to: "/teacher/notifications", label: "Notifications", icon: Bell }
   ],
-  admin: []
+  admin: [
+    { to: "/admin", label: "Overview", icon: LayoutDashboard, end: true },
+    { to: "/admin/users", label: "Users", icon: Users },
+    { to: "/admin/departments", label: "Departments", icon: Building2 },
+    { to: "/admin/courses", label: "Courses", icon: BookOpen },
+    { to: "/admin/announcements", label: "Announcements", icon: Megaphone },
+    { to: "/admin/audit-log", label: "Audit log", icon: ScrollText },
+    { to: "/admin/notifications", label: "Notifications", icon: Bell }
+  ]
 };

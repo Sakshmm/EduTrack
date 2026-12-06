@@ -49,7 +49,7 @@ export default function AnalyticsPage() {
       </div>
 
       <Card>
-        <CardHeader title="By assignment" description="Submitted, pending and reviewed counts for each assignment." />
+        <CardHeader title="By assignment" description="Expected submissions are based on each course roster." />
 
         {loading ? (
           <div className="space-y-3 p-5">
@@ -57,14 +57,15 @@ export default function AnalyticsPage() {
           </div>
         ) : rows.length ? (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-[13px]">
+            <table className="w-full min-w-[760px] text-left text-[13px]">
               <thead className="border-b border-line bg-subtle/60 text-xs text-fg-subtle">
                 <tr>
                   <th scope="col" className="px-5 py-2.5 font-medium">Assignment</th>
                   <th scope="col" className="px-5 py-2.5 font-medium">Due</th>
                   <th scope="col" className="px-5 py-2.5 text-right font-medium">Submitted</th>
                   <th scope="col" className="px-5 py-2.5 text-right font-medium">Pending</th>
-                  <th scope="col" className="px-5 py-2.5 text-right font-medium">Reviewed</th>
+                  <th scope="col" className="px-5 py-2.5 text-right font-medium">Graded</th>
+                  <th scope="col" className="px-5 py-2.5 text-right font-medium">Avg. score</th>
                   <th scope="col" className="w-48 px-5 py-2.5 font-medium">Completion</th>
                 </tr>
               </thead>
@@ -73,11 +74,15 @@ export default function AnalyticsPage() {
                   const completion = percent(row.submissionCount, row.submissionCount + row.pendingCount);
                   return (
                     <tr key={row.id} className="hover:bg-subtle/40">
-                      <td className="px-5 py-3 font-medium text-fg">{row.title}</td>
+                      <td className="px-5 py-3 font-medium text-fg">
+                        {row.title}
+                        {row.course && <span className="ml-2 text-xs font-medium text-brand-700">{row.course.code}</span>}
+                      </td>
                       <td className="px-5 py-3 whitespace-nowrap text-fg-muted">{formatDateTime(row.dueDate)}</td>
                       <td className="px-5 py-3 text-right tabular-nums">{row.submissionCount}</td>
                       <td className="px-5 py-3 text-right tabular-nums">{row.pendingCount}</td>
-                      <td className="px-5 py-3 text-right tabular-nums">{row.feedbackCount}</td>
+                      <td className="px-5 py-3 text-right tabular-nums">{row.gradedCount}</td>
+                      <td className="px-5 py-3 text-right tabular-nums">{row.averagePercentage == null ? "—" : `${row.averagePercentage}%`}</td>
                       <td className="px-5 py-3">
                         <div className="flex items-center gap-3">
                           <ProgressBar value={completion} label={`${row.title} completion`} />

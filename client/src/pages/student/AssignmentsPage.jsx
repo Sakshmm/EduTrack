@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
 import { ClipboardList, MessageSquareText, RefreshCw, Search } from "lucide-react";
 import { api } from "../../lib/api";
 import { useFetch } from "../../hooks/useFetch";
@@ -46,8 +47,14 @@ function AssignmentRow({ item }) {
     <li className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:items-start sm:justify-between">
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-2">
-          <h3 className="text-sm font-semibold text-fg">{item.title}</h3>
+          {item.course && <span className="text-xs font-semibold tracking-wide text-brand-700">{item.course.code}</span>}
+          <h3 className="text-sm font-semibold text-fg">
+            <Link to={`/student/assignments/${item.id}`} className="hover:text-brand-700">{item.title}</Link>
+          </h3>
           <Badge tone={item.status.tone}>{item.status.label}</Badge>
+          {item.submission?.grade && (
+            <Badge tone="success">{item.submission.grade.score}/{item.submission.grade.maxScore}</Badge>
+          )}
         </div>
         {item.description && <p className="mt-1 line-clamp-2 text-[13px] text-fg-muted">{item.description}</p>}
         {item.submission?.feedback && (
@@ -92,7 +99,7 @@ export default function AssignmentsPage() {
     <>
       <PageHeader
         title="Assignments"
-        description="Everything assigned to you, with deadlines and feedback."
+        description="Assignments from your enrolled courses. Open one to submit or see your grade."
         actions={<Button variant="secondary" icon={RefreshCw} onClick={reload} disabled={loading}>Refresh</Button>}
       />
 

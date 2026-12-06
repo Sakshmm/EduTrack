@@ -1,6 +1,8 @@
 import { useEffect, useState } from "react";
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { LogOut, Menu, X } from "lucide-react";
+import { Link, NavLink, Outlet, useNavigate } from "react-router-dom";
+import { Bell, LogOut, Menu, X } from "lucide-react";
+import { NotificationsProvider } from "../context/NotificationsProvider";
+import { useNotifications } from "../context/notifications-context";
 import { useAuth } from "../hooks/useAuth";
 import { NAVIGATION } from "../config/navigation";
 import { Logo } from "../components/Logo";
@@ -81,8 +83,8 @@ function SidebarContent({ onNavigate }) {
   );
 }
 
-/** Authenticated layout: fixed navy sidebar on desktop, drawer on mobile. */
-export function AppShell() {
+/** Fixed navy sidebar on desktop, drawer on mobile, header with the bell. */
+function ShellLayout() {
   // The drawer closes itself when a link is clicked (onNavigate below).
   const [drawerOpen, setDrawerOpen] = useState(false);
 
@@ -118,16 +120,19 @@ export function AppShell() {
       )}
 
       <div className="lg:pl-64">
-        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-surface/90 px-4 backdrop-blur lg:hidden">
+        <header className="sticky top-0 z-20 flex h-14 items-center gap-3 border-b border-line bg-surface/90 px-4 backdrop-blur sm:px-6 lg:px-8">
           <button
             type="button"
             onClick={() => setDrawerOpen(true)}
-            className="-ml-1 rounded-md p-1.5 text-fg-muted hover:bg-subtle"
+            className="-ml-1 rounded-md p-1.5 text-fg-muted hover:bg-subtle lg:hidden"
             aria-label="Open navigation"
           >
             <Menu className="size-5" aria-hidden="true" />
           </button>
-          <Logo />
+          <Logo className="lg:hidden" />
+          <div className="ml-auto">
+            <NotificationBell />
+          </div>
         </header>
 
         <main className="mx-auto w-full max-w-7xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
@@ -135,5 +140,36 @@ export function AppShell() {
         </main>
       </div>
     </div>
+  );
+}
+
+function NotificationBell() {
+  const { user } = useAuth();
+  const { unreadCount } = useNotifications();
+  const label = unreadCount ? `Notifications, ${unreadCount} unread` : "Notifications";
+
+  return (
+    <Link
+      to={`/${user.role}/notifications`}
+      className="relative grid size-9 place-items-center rounded-lg text-fg-muted hover:bg-subtle hover:text-fg"
+      aria-label={label}
+      title={label}
+    >
+      <Bell className="size-[18px]" aria-hidden="true" />
+      {unreadCount > 0 && (
+        <span className="absolute top-1 right-1 grid min-w-4 place-items-center rounded-full bg-danger-600 px-1 text-[10px] leading-4 font-semibold text-white tabular-nums">
+          {unreadCount > 99 ? "99+" : unreadCount}
+        </span>
+      )}
+    </Link>
+  );
+}
+
+/** Authenticated layout with live notification state. */
+export function AppShell() {
+  return (
+    <NotificationsProvider>
+      <ShellLayout />
+    </NotificationsProvider>
   );
 }

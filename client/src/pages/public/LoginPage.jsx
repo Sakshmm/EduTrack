@@ -10,7 +10,8 @@ import { cn } from "../../lib/cn";
 
 const ROLES = [
   { value: "student", label: "Student" },
-  { value: "teacher", label: "Teacher" }
+  { value: "teacher", label: "Teacher" },
+  { value: "admin", label: "Admin" }
 ];
 
 const HIGHLIGHTS = [
@@ -111,7 +112,7 @@ export default function LoginPage() {
           <form onSubmit={handleSubmit} noValidate className="mt-8 space-y-5">
             <fieldset>
               <legend className="mb-1.5 text-[13px] font-medium text-fg">Account type</legend>
-              <div className="grid grid-cols-2 gap-1 rounded-lg border border-line bg-subtle p-1">
+              <div className="grid grid-cols-3 gap-1 rounded-lg border border-line bg-subtle p-1">
                 {ROLES.map(role => (
                   <label
                     key={role.value}

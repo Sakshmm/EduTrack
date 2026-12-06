@@ -21,7 +21,7 @@ export default function LegacyDashboardPage({ page }) {
         src={`/${page}.html`}
         title={`${page === "teacher" ? "Teacher" : "Student"} dashboard`}
         onLoad={() => setLoaded(true)}
-        className="block h-[calc(100dvh-3.5rem)] w-full border-0 lg:h-dvh"
+        className="block h-[calc(100dvh-3.5rem)] w-full border-0"
       />
     </div>
   );

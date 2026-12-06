@@ -11,6 +11,13 @@ export const api = axios.create({
   timeout: 20000
 });
 
+/** Per-field validation messages from a 400 response: { title: "..." }. */
+export function getFieldErrors(error) {
+  const list = error?.response?.data?.errors;
+  if (!Array.isArray(list)) return {};
+  return Object.fromEntries(list.filter(item => item.field).map(item => [item.field, item.message]));
+}
+
 /** Best human-readable message from an API or network error. */
 export function getErrorMessage(error, fallback = "Something went wrong. Please try again.") {
   if (error?.response?.data?.message) return error.response.data.message;

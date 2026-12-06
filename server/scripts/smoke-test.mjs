@@ -10,6 +10,8 @@
 import { spawn } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
+import os from "node:os";
+import fs from "node:fs/promises";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import mongoose from "mongoose";
 import bcrypt from "bcrypt";
@@ -81,10 +83,21 @@ async function main() {
     ]);
     await mongoose.disconnect();
 
+    // Uploads go to a temp folder that is deleted afterwards.
+    const uploadDir = await fs.mkdtemp(path.join(os.tmpdir(), "edutrack-smoke-"));
+
     // Real env vars take precedence over server/.env (dotenv never overrides them).
     const child = spawn(process.execPath, ["server.js"], {
         cwd: serverDir,
-        env: { ...process.env, MONGODB_URI: uri, JWT_SECRET: "smoke-test-secret", PORT: String(PORT), NODE_ENV: "test" },
+        env: {
+            ...process.env,
+            MONGODB_URI: uri,
+            JWT_SECRET: "smoke-test-secret",
+            PORT: String(PORT),
+            NODE_ENV: "test",
+            UPLOAD_DIR: uploadDir,
+            CLIENT_ORIGIN: "http://localhost:5173"
+        },
         stdio: ["ignore", "pipe", "pipe"]
     });
     let serverLog = "";
@@ -209,14 +222,52 @@ async function main() {
         r = await request("GET", "/api/student/productivity", { cookie: student.cookie });
         check("productivity stats", r.status === 200 && r.data.todayMinutes === 25 && r.data.daily.length === 7);
 
+        console.log("\nArchitecture & security");
+        r = await request("GET", "/api/health");
+        check("GET /api/health → ok", r.status === 200 && r.data?.database === "connected");
+        r = await request("GET", "/api/v1/me", { cookie: teacher.cookie });
+        check("/api/v1 alias serves the same API", r.status === 200 && r.data.user.role === "teacher");
+        const bearer = teacher.cookie.split("=")[1];
+        const res = await fetch(BASE + "/api/me", { headers: { Authorization: `Bearer ${bearer}` } });
+        check("Authorization: Bearer token works (Postman)", res.status === 200);
+        r = await request("GET", "/");
+        const csp = r.headers.get("content-security-policy") || "";
+        check("CSP allows React origin to frame pages", csp.includes("frame-ancestors 'self' http://localhost:5173"));
+        check("X-Request-Id header present", Boolean(r.headers.get("x-request-id")));
+        check("X-Powered-By hidden", !r.headers.get("x-powered-by"));
+        r = await request("POST", "/api/assignments", { cookie: teacher.cookie, json: { title: "x".repeat(201), dueDate: due } });
+        check("validation errors include field details", r.status === 400 && r.data.errors?.[0]?.field === "title");
+        const raw = await fetch(BASE + "/api/login", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{bad json" });
+        check("malformed JSON → 400", raw.status === 400);
+        const second = await request("POST", "/api/assignments", { cookie: teacher.cookie, json: { title: "Signature test", dueDate: due } });
+        const sigUpload = (name, content) => {
+            const form = new FormData();
+            form.append("assignmentFile", new Blob([content]), name);
+            return request("POST", `/api/assignments/${second.data.assignment.id}/upload`, { cookie: student.cookie, form });
+        };
+        r = await sigUpload("fake.pdf", "MZ this is really an executable");
+        check("renamed file with wrong signature → 400", r.status === 400 && /does not match/.test(r.data?.message));
+        r = await sigUpload("bin.txt", new Uint8Array([72, 105, 0, 1, 2]));
+        check("binary content in .txt → 400", r.status === 400);
+        r = await sigUpload("real.pdf", "%PDF-1.4\n%fake but valid header\n");
+        check("valid PDF signature accepted → 201", r.status === 201);
+        r = await request("GET", `/api/submissions/${r.data?.submission?.id}/download`, { cookie: student.cookie });
+        check("student downloads own new-format file", r.status === 200 && r.text.startsWith("%PDF-"));
+
         console.log("\nErrors & logout");
         r = await request("GET", "/api/does-not-exist", { cookie: student.cookie });
         check("unknown API route → JSON 404", r.status === 404 && r.data?.success === false);
+        let limited = false;
+        for (let i = 0; i < 25 && !limited; i++) {
+            limited = (await login("ghost@test.dev", "x", "student")).status === 429;
+        }
+        check("login rate limit → 429", limited);
         r = await request("POST", "/api/logout", { cookie: student.cookie });
         check("logout clears cookie", r.status === 200 && /token=;/.test(r.headers.get("set-cookie") || ""));
     } finally {
         child.kill();
         await mongo.stop();
+        await fs.rm(uploadDir, { recursive: true, force: true });
     }
 
     console.log(`\n${passed} passed, ${failures.length} failed`);

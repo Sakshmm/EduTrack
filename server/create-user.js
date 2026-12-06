@@ -1,45 +1,12 @@
 
 import mongoose from "mongoose";
-//import bcrypt from "bcryptjs";
 import bcrypt from "bcrypt";
+import { User, ROLES } from "./src/models/User.js";
 import "dotenv/config";
 import readline from "node:readline/promises";
 import { stdin as input, stdout as output } from "node:process";
 
 const rl = readline.createInterface({ input, output });
-
-const userSchema = new mongoose.Schema(
-    {
-        name: {
-            type: String,
-            required: true,
-            trim: true,
-            maxlength: 100
-        },
-        email: {
-            type: String,
-            required: true,
-            unique: true,
-            lowercase: true,
-            trim: true,
-            maxlength: 254
-        },
-        password: {
-            type: String,
-            required: true,
-            select: false
-        },
-        role: {
-            type: String,
-            enum: ["student", "teacher"],
-            required: true
-        }
-    },
-    { timestamps: true }
-);
-
-const User =
-    mongoose.models.User || mongoose.model("User", userSchema);
 
 async function createUser() {
     try {
@@ -74,7 +41,7 @@ async function createUser() {
         const password = await rl.question("Create password: ");
 
         const role = (
-            await rl.question("Role (student/teacher): ")
+            await rl.question(`Role (${ROLES.join("/")}): `)
         ).trim().toLowerCase();
 
         // 4. Validate input
@@ -96,9 +63,9 @@ async function createUser() {
             );
         }
 
-        if (!["student", "teacher"].includes(role)) {
+        if (!ROLES.includes(role)) {
             throw new Error(
-                "Role must be student or teacher."
+                `Role must be one of: ${ROLES.join(", ")}.`
             );
         }
 

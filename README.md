@@ -44,13 +44,21 @@ EduTrack is a web-based academic management system designed to help students and
 ```text
 StudyFlow/
 ├── server/                  Express API (Node.js, ES modules)
-│   ├── server.js            App entry point
-│   ├── models/              Mongoose models
-│   ├── routes/ controllers/ middleware/
+│   ├── server.js            Entry point: connect DB, listen, graceful shutdown
+│   ├── src/
+│   │   ├── app.js           Express app factory (middleware order documented)
+│   │   ├── config/          Validated env vars (zod), MongoDB connection
+│   │   ├── models/          Mongoose models
+│   │   ├── modules/         Feature modules: routes → controller (+ schemas)
+│   │   │   └── auth/ assignments/ submissions/ student/ teacher/
+│   │   ├── services/        Business logic (risk, similarity, storage, ...)
+│   │   ├── middleware/      auth/RBAC, validation, uploads, logging, errors
+│   │   ├── routes/          API router (/api and /api/v1) + legacy pages
+│   │   └── utils/           Logger (Winston), AppError
 │   ├── scripts/
 │   │   ├── smoke-test.mjs   End-to-end test against an in-memory MongoDB
 │   │   └── dev-memory.mjs   Run locally without Atlas (demo accounts)
-│   ├── create-user.js       CLI to create accounts
+│   ├── create-user.js       CLI to create student/teacher/admin accounts
 │   └── .env.example         Copy to server/.env
 ├── client/                  React + Vite app (proxies /api to :3000)
 ├── legacy/                  Original vanilla-JS pages, served by the server

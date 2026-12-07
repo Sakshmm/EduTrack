@@ -33,7 +33,10 @@ export function AuthProvider({ children }) {
     }
   }, []);
 
-  const value = useMemo(() => ({ ...state, login, logout }), [state, login, logout]);
+  /** Replace the signed-in user after a profile change (no extra request). */
+  const updateUser = useCallback(user => dispatch({ type: "RESTORED", user }), []);
+
+  const value = useMemo(() => ({ ...state, login, logout, updateUser }), [state, login, logout, updateUser]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

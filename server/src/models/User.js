@@ -80,7 +80,8 @@ userSchema.methods.toProfile = function toProfile() {
         name: this.name,
         email: this.email,
         role: this.role,
-        departmentId: this.departmentId ?? null
+        departmentId: this.departmentId ?? null,
+        preferences: { dailyFocusGoalMinutes: this.preferences?.dailyFocusGoalMinutes ?? 120 }
     };
 };
 

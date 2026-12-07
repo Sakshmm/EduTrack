@@ -30,12 +30,12 @@ function SidebarContent({ onNavigate }) {
         <Logo inverted />
       </div>
 
-      <p className="px-5 pt-4 pb-2 text-[11px] font-medium tracking-wider text-navy-300 uppercase">
-        {user.role} workspace
-      </p>
-
-      <nav aria-label="Main" className="flex-1 space-y-0.5 px-3">
-        {items.map(({ to, label, icon: Icon, end }) => (
+      <nav aria-label="Main" className="min-h-0 flex-1 space-y-0.5 overflow-y-auto px-3 pb-3">
+        {items.map(({ section, to, label, icon: Icon, end }) => section ? (
+          <p key={section} className="px-3 pt-4 pb-1.5 text-[11px] font-medium tracking-wider text-navy-300 uppercase">
+            {section}
+          </p>
+        ) : (
           <NavLink
             key={to}
             to={to}

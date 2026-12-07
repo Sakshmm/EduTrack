@@ -1,5 +1,6 @@
-# Runs on every push and pull request. The same commands were run locally
-# on Windows and pass; this workflow itself has not yet run on GitHub.
+# Runs on every push and pull request. Every command in this workflow has
+# been run locally (Windows) and passes; the workflow itself has not run on
+# GitHub yet because the repository has not been pushed.
 name: CI
 
 on:
@@ -8,10 +9,8 @@ on:
 
 jobs:
   server:
+    name: API (lint, tests, smoke, Postman)
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: server
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -20,12 +19,21 @@ jobs:
           cache: npm
           cache-dependency-path: server/package-lock.json
       - run: npm ci
-      # Tests use an in-memory MongoDB downloaded by mongodb-memory-server.
+        working-directory: server
+      - run: npm run lint
+        working-directory: server
+      # Raw-HTTP microservices (gateway, realtime) linted with the server config.
+      - run: node server/node_modules/eslint/bin/eslint.js -c server/eslint.config.js services
+      # API, microservices, storage, performance and REPL tests (in-memory MongoDB).
       - run: npm test
+        working-directory: server
       - run: npm run smoke
+        working-directory: server
       - run: npm run verify:postman
+        working-directory: server
 
   client:
+    name: Web app (lint, tests, build)
     runs-on: ubuntu-latest
     defaults:
       run:
@@ -41,3 +49,26 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run build
+
+  e2e:
+    name: Browser end-to-end (Playwright)
+    runs-on: ubuntu-latest
+    needs: [server, client]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+        working-directory: server
+      - run: npm ci
+        working-directory: client
+      - run: npx playwright install --with-deps chromium
+        working-directory: client
+      - run: npm run test:e2e
+        working-directory: client
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: e2e-screenshots
+          path: client/e2e/screenshots

@@ -1,0 +1,41 @@
+# Render Blueprint (https://render.com/docs/blueprint-spec)
+# NOT YET DEPLOYED: written for docs/DEPLOYMENT.md; verify in the Render
+# dashboard on first use.
+#
+# The React site rewrites /api/* to the API service, so the browser sees a
+# single origin and the SameSite=Lax login cookie keeps working.
+services:
+  - type: web
+    name: edutrack-api
+    runtime: node
+    rootDir: server
+    buildCommand: npm ci --omit=dev
+    startCommand: node server.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_URI
+        sync: false            # paste your MongoDB Atlas connection string
+      - key: JWT_SECRET
+        generateValue: true
+      - key: TRUST_PROXY
+        value: "2"             # Render's proxy + the static-site rewrite
+      - key: CLIENT_ORIGIN
+        sync: false            # e.g. https://edutrack-web.onrender.com
+      - key: STORAGE_DRIVER
+        value: local           # switch to s3 + S3_* variables for durable uploads
+
+  - type: web
+    name: edutrack-web
+    runtime: static
+    rootDir: client
+    buildCommand: npm ci && npm run build
+    staticPublishPath: dist
+    routes:
+      - type: rewrite
+        source: /api/*
+        destination: https://edutrack-api.onrender.com/api/*
+      - type: rewrite
+        source: /*
+        destination: /index.html

@@ -7,10 +7,8 @@ import { useAuth } from "../hooks/useAuth";
 import { NAVIGATION } from "../config/navigation";
 import { Logo } from "../components/Logo";
 import { cn } from "../lib/cn";
+import { initials } from "../lib/format";
 
-function initials(name = "") {
-  return name.split(/\s+/).filter(Boolean).slice(0, 2).map(part => part[0].toUpperCase()).join("") || "?";
-}
 
 function SidebarContent({ onNavigate }) {
   const { user, logout } = useAuth();

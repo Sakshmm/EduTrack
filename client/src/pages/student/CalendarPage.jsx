@@ -26,6 +26,14 @@ function label(event) {
   return `${event.title}: ${event.status}`;
 }
 
+/** Solid dot colour for the compact (phone) calendar. */
+function dotOf(event) {
+  if (event.status === "missed" || event.status === "absent") return "bg-danger-500";
+  if (event.status === "pending" || event.status === "late" || event.status === "Late") return "bg-warning-500";
+  if (event.type === "attendance" && event.status === "excused") return "bg-info-700";
+  return "bg-brand-500";
+}
+
 function styleOf(event) {
   const style = EVENT_STYLE[event.type];
   return typeof style === "string" ? style : style[event.status] ?? "bg-subtle text-fg-muted";
@@ -82,14 +90,21 @@ export default function CalendarPage() {
                   onClick={() => setSelected(date)}
                   aria-label={`${date}: ${day?.events.length ?? 0} event(s), ${day?.focusMinutes ?? 0} focus minutes`}
                   className={cn(
-                    "min-h-24 border-r border-b border-line p-1.5 text-left align-top transition-colors hover:bg-subtle/60",
+                    "flex min-h-16 min-w-0 flex-col items-start justify-start border-r border-b border-line p-1.5 text-left transition-colors hover:bg-subtle/60 sm:min-h-24",
                     selected === date && "bg-brand-50/60 ring-2 ring-inset ring-brand-400"
                   )}
                 >
-                  <span className={cn("inline-grid size-6 place-items-center rounded-full text-xs", date === today ? "bg-brand-600 font-semibold text-white" : "text-fg-muted")}>
+                  <span className={cn("inline-grid size-6 shrink-0 place-items-center rounded-full text-xs", date === today ? "bg-brand-600 font-semibold text-white" : "text-fg-muted")}>
                     {Number(date.slice(8))}
                   </span>
-                  <div className="mt-1 space-y-0.5">
+                  {/* Phones: coloured dots (details in the day panel). Wider screens: labels. */}
+                  {day && (day.events.length > 0 || day.focusMinutes > 0) && (
+                    <div className="mt-1 flex flex-wrap gap-0.5 sm:hidden" aria-hidden="true">
+                      {day.events.slice(0, 4).map((event, i) => <span key={i} className={cn("size-1.5 rounded-full", dotOf(event))} />)}
+                      {day.focusMinutes > 0 && <span className="size-1.5 rounded-full bg-navy-600" />}
+                    </div>
+                  )}
+                  <div className="mt-1 hidden w-full min-w-0 space-y-0.5 sm:block">
                     {day?.events.slice(0, 2).map((event, i) => (
                       <p key={i} className={cn("truncate rounded px-1 text-[10px] font-medium", styleOf(event))}>{label(event)}</p>
                     ))}

@@ -25,3 +25,15 @@ export function formatRelative(value, now = Date.now()) {
 export function hoursUntil(value, now = Date.now()) {
   return (new Date(value).getTime() - now) / 3_600_000;
 }
+
+/** "Priya Sharma (Demo)" → "PS": letters only, bracketed parts ignored. */
+export function initials(name = "") {
+  return name
+    .replace(/\(.*?\)/g, " ")
+    .split(/\s+/)
+    .map(part => part.replace(/[^\p{L}\p{N}]/gu, ""))
+    .filter(Boolean)
+    .slice(0, 2)
+    .map(part => part[0].toUpperCase())
+    .join("") || "?";
+}

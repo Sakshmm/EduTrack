@@ -18,6 +18,7 @@
     "verify:postman": "npm run verify:postman --prefix server",
     "dev:stack": "npm run dev:stack --prefix server",
     "lint": "npm run lint --prefix server && npm run lint:services && npm run lint --prefix client",
-    "lint:services": "node server/node_modules/eslint/bin/eslint.js -c server/eslint.config.js services"
+    "lint:services": "node server/node_modules/eslint/bin/eslint.js -c server/eslint.config.js services",
+    "test:e2e": "npm run test:e2e --prefix client"
   }
 }

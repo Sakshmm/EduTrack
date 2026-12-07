@@ -111,7 +111,7 @@ export default function StudentDashboardPage() {
             {loading ? <Skeleton className="h-40 w-full" /> : focusDays.some(day => day.value) ? (
               <BarChart data={focusDays} label="Focus minutes per day, last 7 days" unit=" min" />
             ) : (
-              <EmptyState icon={Timer} title="No focus sessions yet" description="Use the focus timer in Classic tools." className="py-6" />
+              <EmptyState icon={Timer} title="No focus sessions yet" description="Start a session on the Focus page." action={<Link to="/student/focus" className="text-[13px] font-medium text-brand-700 hover:text-brand-800">Open Focus →</Link>} className="py-6" />
             )}
           </CardBody>
         </Card>

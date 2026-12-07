@@ -1,4 +1,5 @@
 import { defineConfig } from "vite";
+import { configDefaults } from "vitest/config";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
 
@@ -18,6 +19,8 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     setupFiles: "./src/test/setup.js",
+    // e2e/ holds Playwright browser tests (npm run test:e2e), not Vitest tests.
+    exclude: [...configDefaults.exclude, "e2e/**"],
     css: false
   }
 });

@@ -92,7 +92,7 @@ export default function LearningAnalyticsPage() {
           <CardHeader title="Performance by course" description="Average grade per course (0–100%)" />
           <CardBody>
             {data.gradesByCourse.length
-              ? <TargetBars max={100} rows={data.gradesByCourse.map(row => ({ label: `${row.code} (${row.graded} graded)`, value: row.averagePercentage, target: 70 }))} />
+              ? <TargetBars max={100} rows={data.gradesByCourse.map(row => ({ label: `${row.code} (${row.graded} graded)`, value: row.averagePercentage, target: 70, valueLabel: `${row.averagePercentage}%` }))} />
               : <EmptyState title="No graded work yet" className="py-6" />}
             {data.gradesByCourse.length > 0 && <p className="mt-3 text-xs text-fg-subtle">Marker = 70% reference line.</p>}
           </CardBody>

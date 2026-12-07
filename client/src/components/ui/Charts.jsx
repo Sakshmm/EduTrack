@@ -79,7 +79,7 @@ export function TargetBars({ rows, max = 5 }) {
         <li key={row.label}>
           <div className="mb-1 flex justify-between text-[13px]">
             <span className="font-medium">{row.label}</span>
-            <span className="tabular-nums text-fg-subtle">{row.value} / {row.target}</span>
+            <span className="tabular-nums text-fg-subtle">{row.valueLabel ?? `${row.value} / ${row.target}`}</span>
           </div>
           <div className="relative h-2 rounded-full bg-subtle" role="img" aria-label={`${row.label}: ${row.value} of ${row.target}`}>
             <div className={cn("h-full rounded-full transition-[width] duration-500", row.value >= row.target ? "bg-brand-500" : "bg-warning-500")}

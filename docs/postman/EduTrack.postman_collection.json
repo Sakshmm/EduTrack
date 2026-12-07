@@ -149,6 +149,65 @@
           }
         },
         {
+          "name": "GET /admin/system",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/system",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "system"
+              ]
+            },
+            "description": "System health: Node.js runtime (process/os/perf_hooks), event-loop delay and utilisation, memory, host, database ping, cache backend."
+          }
+        },
+        {
+          "name": "GET /admin/system/event-loop-demo",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/admin/system/event-loop-demo",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "system",
+                "event-loop-demo"
+              ]
+            },
+            "description": "Runs a real event-loop ordering experiment (sync, nextTick, promise, setImmediate, setTimeout) and returns the observed order."
+          }
+        },
+        {
           "name": "GET /admin/users",
           "event": [
             {
@@ -922,6 +981,86 @@
           }
         },
         {
+          "name": "GET /teacher/support",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/support?courseId={{courseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "support"
+              ],
+              "query": [
+                {
+                  "key": "courseId",
+                  "value": "{{courseId}}"
+                }
+              ]
+            },
+            "description": "Students who may need academic support across the teacher's courses (?courseId), with a rule-based risk score and reasons."
+          }
+        },
+        {
+          "name": "POST /teacher/support/:studentId/message",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/teacher/support/{{studentId}}/message",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "teacher",
+                "support",
+                "{{studentId}}",
+                "message"
+              ]
+            },
+            "description": "Send a private support message to a student in one of the teacher's courses (delivered as a notification).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"message\": \"Let's meet after class to go over the last assignment.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
           "name": "POST /assignments",
           "event": [
             {
@@ -1603,6 +1742,641 @@
               ]
             },
             "description": "Focus minutes today, this week, all time, and per day."
+          }
+        },
+        {
+          "name": "GET /student/analytics",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/student/analytics?range=week",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "student",
+                "analytics"
+              ],
+              "query": [
+                {
+                  "key": "range",
+                  "value": "week"
+                }
+              ]
+            },
+            "description": "Learning analytics for ?range=week|month: study minutes per day, period vs previous period, completion and attendance trends, grades by course, streaks, recommendations."
+          }
+        },
+        {
+          "name": "GET /student/calendar",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/student/calendar",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "student",
+                "calendar"
+              ]
+            },
+            "description": "Productivity calendar for ?month=YYYY-MM: deadlines, submissions, attendance and focus minutes per day."
+          }
+        },
+        {
+          "name": "PATCH /me",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me"
+              ]
+            },
+            "description": "Update own name and preferences (daily focus goal). Email and role are admin-managed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"preferences\": {\n    \"dailyFocusGoalMinutes\": 90\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /me/password",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 400 (expected in this workflow)\", () => pm.response.to.have.status(400));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/me/password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "password"
+              ]
+            },
+            "description": "Change own password (requires the current password; rate limited).\n\nReturns 400 in this workflow: the current password is deliberately wrong so the demo account keeps its password.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currentPassword\": \"wrong-on-purpose\",\n  \"newPassword\": \"NewPassword123\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /study-rooms",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "if (pm.response.code < 300) {",
+                  "    const value = pm.response.json()?.[\"room\"]?.[\"id\"];",
+                  "    if (value) pm.environment.set(\"roomId\", value);",
+                  "}",
+                  "if (pm.response.code < 300) {",
+                  "    const value = pm.response.json()?.[\"room\"]?.[\"joinCode\"];",
+                  "    if (value) pm.environment.set(\"joinCode\", value);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/study-rooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "study-rooms"
+              ]
+            },
+            "description": "Create a study room (optionally linked to an enrolled course); returns an 8-character join code.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman revision room\",\n  \"description\": \"Created from Postman\",\n  \"courseId\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /study-rooms",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/study-rooms",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "study-rooms"
+              ]
+            },
+            "description": "Rooms the student is a member of, with progress."
+          }
+        },
+        {
+          "name": "GET /study-rooms/:roomId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/study-rooms/{{roomId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "study-rooms",
+                "{{roomId}}"
+              ]
+            },
+            "description": "Room detail: members, tasks, resources (404 for non-members)."
+          }
+        },
+        {
+          "name": "POST /study-rooms/join",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 409 (expected in this workflow)\", () => pm.response.to.have.status(409));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/study-rooms/join",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "study-rooms",
+                "join"
+              ]
+            },
+            "description": "Join a room with its code (max 30 members).\n\nReturns 409 in this workflow: the creator is already a member.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"code\": \"{{joinCode}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /study-rooms/:roomId/messages",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/study-rooms/{{roomId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "study-rooms",
+                "{{roomId}}",
+                "messages"
+              ]
+            },
+            "description": "Post a discussion message.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"body\": \"Shall we revise streams first?\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "GET /study-rooms/:roomId/messages",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/study-rooms/{{roomId}}/messages",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "study-rooms",
+                "{{roomId}}",
+                "messages"
+              ]
+            },
+            "description": "Messages newest first; cursor pagination with ?before=<createdAt>&limit."
+          }
+        },
+        {
+          "name": "POST /study-rooms/:roomId/tasks",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "if (pm.response.code < 300) {",
+                  "    const value = pm.response.json()?.[\"room\"]?.[\"tasks\"]?.[0]?.[\"id\"];",
+                  "    if (value) pm.environment.set(\"taskId\", value);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/study-rooms/{{roomId}}/tasks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "study-rooms",
+                "{{roomId}}",
+                "tasks"
+              ]
+            },
+            "description": "Add a group task (assignee must be a member).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Summarise chapter 3\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "PATCH /study-rooms/:roomId/tasks/:taskId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/study-rooms/{{roomId}}/tasks/{{taskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "study-rooms",
+                "{{roomId}}",
+                "tasks",
+                "{{taskId}}"
+              ]
+            },
+            "description": "Update a task (done, title, assignee).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"done\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "POST /study-rooms/:roomId/resources",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "if (pm.response.code < 300) {",
+                  "    const value = pm.response.json()?.[\"room\"]?.[\"resources\"]?.[0]?.[\"id\"];",
+                  "    if (value) pm.environment.set(\"resourceId\", value);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/study-rooms/{{roomId}}/resources",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "study-rooms",
+                "{{roomId}}",
+                "resources"
+              ]
+            },
+            "description": "Share a link (http/https only) or a note.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Node streams docs\",\n  \"url\": \"https://nodejs.org/api/stream.html\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        },
+        {
+          "name": "DELETE /study-rooms/:roomId/resources/:resourceId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/study-rooms/{{roomId}}/resources/{{resourceId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "study-rooms",
+                "{{roomId}}",
+                "resources",
+                "{{resourceId}}"
+              ]
+            },
+            "description": "Remove a resource (whoever shared it, or the owner)."
+          }
+        },
+        {
+          "name": "DELETE /study-rooms/:roomId/tasks/:taskId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/study-rooms/{{roomId}}/tasks/{{taskId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "study-rooms",
+                "{{roomId}}",
+                "tasks",
+                "{{taskId}}"
+              ]
+            },
+            "description": "Delete a task (its creator, or the owner)."
+          }
+        },
+        {
+          "name": "POST /study-rooms/:roomId/leave",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"succeeds (2xx)\", () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/study-rooms/{{roomId}}/leave",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "study-rooms",
+                "{{roomId}}",
+                "leave"
+              ]
+            },
+            "description": "Leave the room; ownership passes to the longest-standing member, and an empty room is deleted."
+          }
+        },
+        {
+          "name": "DELETE /study-rooms/:roomId",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"returns 404 (expected in this workflow)\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/study-rooms/{{roomId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "study-rooms",
+                "{{roomId}}"
+              ]
+            },
+            "description": "Delete the room (owner only).\n\nReturns 404 in this workflow: the room was deleted when its last member left."
           }
         },
         {

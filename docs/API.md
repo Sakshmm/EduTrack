@@ -2,7 +2,7 @@
 
 > Generated from `server/docs/endpoints.mjs` by `npm run docs --prefix server`. Do not edit by hand.
 
-65 endpoints. Every endpoint is also exercised by `server/tests/docs.test.js`.
+86 endpoints. Every endpoint is also exercised by `server/tests/docs.test.js`.
 
 ## Conventions
 
@@ -56,6 +56,8 @@
 | Method | Path | Access | Description |
 |---|---|---|---|
 | `GET` | `/api/admin/overview` | admin | Institution-wide counts and the 8 most recent audit entries. |
+| `GET` | `/api/admin/system` | admin | System health: Node.js runtime (process/os/perf_hooks), event-loop delay and utilisation, memory, host, database ping, cache backend. |
+| `GET` | `/api/admin/system/event-loop-demo` | admin | Runs a real event-loop ordering experiment (sync, nextTick, promise, setImmediate, setTimeout) and returns the observed order. |
 | `GET` | `/api/admin/users` | admin | List accounts. Search by name/email, filter by role, department and status; paginated. |
 | `POST` | `/api/admin/users` | admin | Create an account. The password is hashed by the User model's pre-save hook. 409 if the email exists. |
 | `PATCH` | `/api/admin/users/:newUserId` | admin | Update name, role, department, active flag, or reset the password. Takes effect on the user's next request. 400 if an admin tries to demote or deactivate themselves. |
@@ -183,6 +185,22 @@
 }
 ```
 
+## Teacher tools
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| `GET` | `/api/teacher/support` | teacher | Students who may need academic support across the teacher's courses (?courseId), with a rule-based risk score and reasons. |
+| `POST` | `/api/teacher/support/:studentId/message` | teacher | Send a private support message to a student in one of the teacher's courses (delivered as a notification). |
+| `GET` | `/api/teacher/analytics` | teacher | Per-assignment audience, submissions, pending, graded, late and average percentage (aggregation). |
+
+**`POST /api/teacher/support/:studentId/message`** request body:
+
+```json
+{
+  "message": "Let's meet after class to go over the last assignment."
+}
+```
+
 ## Assignments
 
 | Method | Path | Access | Description |
@@ -292,6 +310,8 @@ assignmentFile: <file.pdf | file.docx | file.txt>
 | `POST` | `/api/student/study-plan` | student | Greedy study plan for pending assignments within the available hours (1–16). |
 | `POST` | `/api/student/focus-sessions` | student | Record a completed focus session (1–600 minutes). |
 | `GET` | `/api/student/productivity` | student | Focus minutes today, this week, all time, and per day. |
+| `GET` | `/api/student/analytics` | student | Learning analytics for ?range=week|month: study minutes per day, period vs previous period, completion and attendance trends, grades by course, streaks, recommendations. |
+| `GET` | `/api/student/calendar` | student | Productivity calendar for ?month=YYYY-MM: deadlines, submissions, attendance and focus minutes per day. |
 
 **`POST /api/student/study-plan`** request body:
 
@@ -306,6 +326,101 @@ assignmentFile: <file.pdf | file.docx | file.txt>
 ```json
 {
   "durationMinutes": 25
+}
+```
+
+## Profile
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| `PATCH` | `/api/me` | any | Update own name and preferences (daily focus goal). Email and role are admin-managed. |
+| `POST` | `/api/me/password` | any | Change own password (requires the current password; rate limited). Returns 400 in this workflow: the current password is deliberately wrong so the demo account keeps its password. |
+
+**`PATCH /api/me`** request body:
+
+```json
+{
+  "preferences": {
+    "dailyFocusGoalMinutes": 90
+  }
+}
+```
+
+**`POST /api/me/password`** request body:
+
+```json
+{
+  "currentPassword": "wrong-on-purpose",
+  "newPassword": "NewPassword123"
+}
+```
+
+## Study rooms
+
+| Method | Path | Access | Description |
+|---|---|---|---|
+| `POST` | `/api/study-rooms` | student | Create a study room (optionally linked to an enrolled course); returns an 8-character join code. |
+| `GET` | `/api/study-rooms` | student | Rooms the student is a member of, with progress. |
+| `GET` | `/api/study-rooms/:roomId` | student | Room detail: members, tasks, resources (404 for non-members). |
+| `POST` | `/api/study-rooms/join` | student | Join a room with its code (max 30 members). Returns 409 in this workflow: the creator is already a member. |
+| `POST` | `/api/study-rooms/:roomId/messages` | student | Post a discussion message. |
+| `GET` | `/api/study-rooms/:roomId/messages` | student | Messages newest first; cursor pagination with ?before=<createdAt>&limit. |
+| `POST` | `/api/study-rooms/:roomId/tasks` | student | Add a group task (assignee must be a member). |
+| `PATCH` | `/api/study-rooms/:roomId/tasks/:taskId` | student | Update a task (done, title, assignee). |
+| `POST` | `/api/study-rooms/:roomId/resources` | student | Share a link (http/https only) or a note. |
+| `DELETE` | `/api/study-rooms/:roomId/resources/:resourceId` | student | Remove a resource (whoever shared it, or the owner). |
+| `DELETE` | `/api/study-rooms/:roomId/tasks/:taskId` | student | Delete a task (its creator, or the owner). |
+| `POST` | `/api/study-rooms/:roomId/leave` | student | Leave the room; ownership passes to the longest-standing member, and an empty room is deleted. |
+| `DELETE` | `/api/study-rooms/:roomId` | student | Delete the room (owner only). Returns 404 in this workflow: the room was deleted when its last member left. |
+
+**`POST /api/study-rooms`** request body:
+
+```json
+{
+  "name": "Postman revision room",
+  "description": "Created from Postman",
+  "courseId": null
+}
+```
+
+**`POST /api/study-rooms/join`** request body:
+
+```json
+{
+  "code": "{{joinCode}}"
+}
+```
+
+**`POST /api/study-rooms/:roomId/messages`** request body:
+
+```json
+{
+  "body": "Shall we revise streams first?"
+}
+```
+
+**`POST /api/study-rooms/:roomId/tasks`** request body:
+
+```json
+{
+  "title": "Summarise chapter 3"
+}
+```
+
+**`PATCH /api/study-rooms/:roomId/tasks/:taskId`** request body:
+
+```json
+{
+  "done": true
+}
+```
+
+**`POST /api/study-rooms/:roomId/resources`** request body:
+
+```json
+{
+  "title": "Node streams docs",
+  "url": "https://nodejs.org/api/stream.html"
 }
 ```
 
@@ -375,10 +490,4 @@ assignmentFile: <file.pdf | file.docx | file.txt>
   "minutes": 60
 }
 ```
-
-## Teacher tools
-
-| Method | Path | Access | Description |
-|---|---|---|---|
-| `GET` | `/api/teacher/analytics` | teacher | Per-assignment audience, submissions, pending, graded, late and average percentage (aggregation). |
 

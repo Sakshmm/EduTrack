@@ -161,7 +161,7 @@ function postmanEnvironment() {
         studentEmail: "student@demo.edutrack",
         password: "Demo@12345",
         teacherId: "", studentId: "", newUserId: "", departmentId: "", courseId: "",
-        assignmentId: "", submissionId: "", skillId: "", notificationId: "", dueDate: "", today: ""
+        assignmentId: "", submissionId: "", skillId: "", roomId: "", joinCode: "", taskId: "", resourceId: "", notificationId: "", dueDate: "", today: ""
     };
     return {
         name: "EduTrack (local, demo data)",

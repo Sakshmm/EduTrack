@@ -1,3 +1,4 @@
+
 # Render Blueprint (https://render.com/docs/blueprint-spec)
 # NOT YET DEPLOYED: written for docs/DEPLOYMENT.md; verify in the Render
 # dashboard on first use.
@@ -8,6 +9,7 @@ services:
   - type: web
     name: edutrack-api
     runtime: node
+    plan: free
     rootDir: server
     buildCommand: npm ci --omit=dev
     startCommand: node server.js
@@ -16,15 +18,15 @@ services:
       - key: NODE_ENV
         value: production
       - key: MONGODB_URI
-        sync: false            # paste your MongoDB Atlas connection string
+        sync: false
       - key: JWT_SECRET
         generateValue: true
       - key: TRUST_PROXY
-        value: "2"             # Render's proxy + the static-site rewrite
+        value: "2"
       - key: CLIENT_ORIGIN
-        sync: false            # e.g. https://edutrack-web.onrender.com
+        sync: false
       - key: STORAGE_DRIVER
-        value: local           # switch to s3 + S3_* variables for durable uploads
+        value: local
 
   - type: web
     name: edutrack-web
